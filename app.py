@@ -28,7 +28,7 @@ BROWN, TAN, DARK, BG = "#8C5A3C", "#C88D60", "#2C1E16", "#FAF6F0"
 # ---------------------------------------------------------------- STYLE
 st.markdown("""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Syne:wght@600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Syne:wght@600;700&display=swap');
 
 html { scroll-behavior: smooth; }
 .stApp, [data-testid="stHeader"] {
@@ -37,52 +37,56 @@ html { scroll-behavior: smooth; }
     font-family: 'DM Sans', sans-serif;
 }
 #MainMenu, footer, header { visibility: hidden; }
-.block-container { max-width: 1200px; padding-top: 1.5rem; padding-bottom: 4rem; }
+.block-container { max-width: 1280px; padding-top: 1.5rem; padding-bottom: 4rem; }
 p, label, li { color: #2C1E16; }
 h1, h2, h3, h4 { font-family: 'Syne', sans-serif !important; color: #2C1E16 !important; letter-spacing: -0.02em; }
 
-/* Sticky Tabs Header */
-.stTabs [data-baseweb="tab-list"] {
-    position: sticky;
-    top: 0;
-    z-index: 999;
-    background: rgba(250, 246, 240, 0.88);
-    backdrop-filter: blur(12px);
-    padding: 0.65rem 0;
-    justify-content: center;
-    gap: 8px;
-    border-bottom: 1px solid #E0D5C1;
-}
-.stTabs [data-baseweb="tab"] {
-    padding: 0 20px;
-    border-radius: 999px;
-    transition: all 0.25s ease;
-    font-family: 'DM Sans', sans-serif;
-    font-weight: 600;
-}
-.stTabs [data-baseweb="tab"]:hover { background: #EDE3D5; transform: translateY(-1px); }
-.stTabs [aria-selected="true"] { background: #2C1E16 !important; }
-.stTabs [aria-selected="true"] p { color: #FAF6F0 !important; }
-.stTabs [data-baseweb="tab-highlight"] { display: none; }
-
 /* Hero & Result Box */
 .hero, .result { background: #F2EBE1; border: 1px solid #E0D5C1; border-radius: 22px; }
-.hero { text-align: center; padding: 2.2rem 2rem; margin-bottom: 1.2rem; }
-.hero img { width: 76px; height: 76px; object-fit: contain; border-radius: 18px; margin-bottom: .6rem; }
-.hero h1 { font-size: 2.6rem; margin: 0.2rem 0; }
-.hero .eyebrow { text-transform: uppercase; letter-spacing: 0.14em; font-size: 0.78rem; color: #8C5A3C; font-weight: 700; }
-.result { border-left: 5px solid #8C5A3C; padding: 1rem 1.3rem; margin-bottom: 1rem; font-size: 1.2rem; font-weight: 700; }
+.hero { text-align: center; padding: 2.1rem 2rem; margin-bottom: 1.5rem; }
+.hero img { width: 74px; height: 74px; object-fit: contain; border-radius: 16px; margin-bottom: .5rem; }
+.hero h1 {
+    font-size: 2.65rem !important;
+    font-weight: 700 !important;
+    line-height: 1.1 !important;
+    margin: 0.25rem 0 0.4rem !important;
+    letter-spacing: -0.025em !important;
+}
+.hero .eyebrow { text-transform: uppercase; letter-spacing: 0.14em; font-size: 0.78rem; color: #8C5A3C; font-weight: 600; margin: 0; }
+.result { border-left: 5px solid #8C5A3C; padding: 1rem 1.3rem; margin-bottom: 1rem; font-size: 1.15rem; font-weight: 600; }
+
+/* Clickable Overview Boxes (Clean Bold) */
+[data-testid="stExpander"] {
+    background: #FFFFFF !important;
+    border: 1.5px solid #2C1E16 !important;
+    border-radius: 16px !important;
+    box-shadow: 3px 3px 0px #2C1E16 !important;
+    margin-bottom: 0.9rem !important;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease !important;
+    overflow: hidden;
+}
+[data-testid="stExpander"]:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 5px 5px 0px #8C5A3C !important;
+    border-color: #8C5A3C !important;
+}
+[data-testid="stExpander"] summary {
+    font-family: 'Syne', sans-serif !important;
+    font-weight: 600 !important;
+    font-size: 1.02rem !important;
+    color: #2C1E16 !important;
+    padding: 0.85rem 1.2rem !important;
+}
 
 /* Spotlight + Tilt Card */
 .card {
     position: relative;
     overflow: hidden;
     background: #FFFFFF;
-    border: 1px solid #E0D5C1;
+    border: 1.5px solid #E0D5C1;
     border-radius: 22px;
-    padding: 1.6rem 1.4rem;
+    padding: 1.6rem 1.3rem;
     text-align: center;
-    min-height: 155px;
     transform-style: preserve-3d;
     transition: transform 0.18s ease-out, border-color 0.25s ease, box-shadow 0.25s ease;
     will-change: transform;
@@ -91,32 +95,65 @@ h1, h2, h3, h4 { font-family: 'Syne', sans-serif !important; color: #2C1E16 !imp
     content: "";
     position: absolute;
     inset: 0;
-    background: radial-gradient(280px circle at var(--mx, 50%) var(--my, 50%), rgba(140, 90, 60, 0.16), transparent 65%);
+    background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgba(140, 90, 60, 0.14), transparent 65%);
     opacity: 0;
     transition: opacity 0.25s ease;
     pointer-events: none;
 }
 .card:hover::before { opacity: 1; }
 .card:hover { border-color: #8C5A3C; box-shadow: 0 18px 40px rgba(44, 30, 22, 0.08); }
-.card img { width: 150px; height: 150px; object-fit: cover; border-radius: 20px; margin-bottom: .9rem; }
+.team-name {
+    font-family: 'Syne', sans-serif !important;
+    font-weight: 600 !important;
+    font-size: 1.15rem !important;
+    line-height: 1.25 !important;
+    margin: 0.1rem 0 0.7rem !important;
+    color: #2C1E16 !important;
+}
+.team-meta {
+    background: #FAF6F0;
+    border: 1px solid #E8DCCB;
+    border-radius: 14px;
+    padding: 0.65rem 0.85rem;
+    text-align: left;
+    font-size: 0.86rem;
+    line-height: 1.55;
+}
+.team-meta div { display: flex; justify-content: space-between; gap: 0.5rem; }
+.team-meta span { color: #8C5A3C; font-weight: 600; }
+.team-meta strong { color: #2C1E16; font-weight: 600; }
 
 /* Scroll reveal */
-.reveal { opacity: 0; transform: translateY(20px); transition: opacity 0.6s ease, transform 0.6s ease; }
+.reveal { opacity: 0; transform: translateY(18px); transition: opacity 0.55s ease, transform 0.55s ease; }
 .reveal.visible { opacity: 1; transform: translateY(0); }
 
-/* Magnetic Buttons */
+/* Buttons (Nav + Magnetic Action Buttons) */
 .stButton button, .stDownloadButton button {
-    background: #2C1E16;
-    border: none;
-    border-radius: 999px;
-    padding: 0.55rem 1.35rem;
-    transition: transform 0.15s ease-out, background 0.25s ease, box-shadow 0.25s ease;
+    border-radius: 14px !important;
+    padding: 0.62rem 1.15rem !important;
+    font-weight: 600 !important;
+    transition: transform 0.15s ease-out, background 0.2s ease, box-shadow 0.2s ease !important;
 }
-.stButton button:hover, .stDownloadButton button:hover {
-    background: #8C5A3C;
-    box-shadow: 0 10px 24px rgba(140, 90, 60, 0.25);
+.stButton button[kind="secondary"] {
+    background: #FFFFFF !important;
+    border: 1.5px solid #E0D5C1 !important;
+    color: #2C1E16 !important;
 }
-.stDownloadButton button p, .stButton button p { color: #FAF6F0 !important; font-weight: 600; }
+.stButton button[kind="secondary"] p { color: #2C1E16 !important; }
+.stButton button[kind="secondary"]:hover {
+    border-color: #8C5A3C !important;
+    transform: translateX(3px);
+}
+.stButton button[kind="primary"], .stDownloadButton button {
+    background: #2C1E16 !important;
+    border: 1.5px solid #2C1E16 !important;
+    box-shadow: 3px 3px 0px #8C5A3C !important;
+}
+.stButton button[kind="primary"] p, .stDownloadButton button p { color: #FAF6F0 !important; }
+.stButton button[kind="primary"]:hover, .stDownloadButton button:hover {
+    background: #8C5A3C !important;
+    border-color: #8C5A3C !important;
+}
 
 /* Dropdown */
 div[data-baseweb="select"] > div {
@@ -126,14 +163,14 @@ div[data-baseweb="select"] > div {
 }
 div[data-baseweb="select"] > div:hover { border-color: #8C5A3C !important; }
 
-/* Custom Cursor & Back to Top (rendered in parent DOM by JS) */
+/* Custom Cursor & Back to Top */
 #linalab-cursor-dot, #linalab-cursor-ring {
     position: fixed; top: 0; left: 0; pointer-events: none; z-index: 99999;
     transform: translate(-50%, -50%); border-radius: 50%;
 }
 #linalab-cursor-dot { width: 8px; height: 8px; background: #2C1E16; }
 #linalab-cursor-ring {
-    width: 34px; height: 34px; border: 1.5px solid rgba(140, 90, 60, 0.7);
+    width: 34px; height: 34px; border: 1.5px solid rgba(140, 90, 60, 0.65);
     transition: width 0.2s ease, height 0.2s ease, border-color 0.2s ease;
 }
 #linalab-back-top {
@@ -149,7 +186,7 @@ div[data-baseweb="select"] > div:hover { border-color: #8C5A3C !important; }
 </style>
 """, unsafe_allow_html=True)
 
-# ---------------------------------------------------------------- INTERACTIVE FX + "DUG" CLICK SOUND
+# ---------------------------------------------------------------- INTERACTIVE FX + SOFT WHOOSH / POP / DUG SOUNDS
 components.html("""
 <script>
 (function() {
@@ -159,29 +196,97 @@ components.html("""
   if (win.__linalabFXLoaded) return;
   win.__linalabFXLoaded = true;
 
-  // 1) Web Audio API "dug" thump sound on click
   let audioCtx = null;
+  function getCtx() {
+    if (!audioCtx) audioCtx = new (win.AudioContext || win.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+
+  // Soft warm "DUG" thump
   function playDug() {
     try {
-      if (!audioCtx) audioCtx = new (win.AudioContext || win.webkitAudioContext)();
-      if (audioCtx.state === 'suspended') audioCtx.resume();
-      const now = audioCtx.currentTime;
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
+      const ctx = getCtx();
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
       osc.type = 'sine';
       osc.frequency.setValueAtTime(145, now);
-      osc.frequency.exponentialRampToValueAtTime(48, now + 0.09);
-      gain.gain.setValueAtTime(0.28, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+      osc.frequency.exponentialRampToValueAtTime(48, now + 0.11);
+      gain.gain.setValueAtTime(0.32, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
       osc.connect(gain);
-      gain.connect(audioCtx.destination);
+      gain.connect(ctx.destination);
       osc.start(now);
-      osc.stop(now + 0.12);
+      osc.stop(now + 0.14);
     } catch (e) {}
   }
-  doc.addEventListener('pointerdown', playDug, { passive: true });
 
-  // 2) Custom cursor
+  // Gentle "POP" sound (for expanders, dropdowns, inputs)
+  function playPop() {
+    try {
+      const ctx = getCtx();
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(360, now);
+      osc.frequency.exponentialRampToValueAtTime(190, now + 0.07);
+      gain.gain.setValueAtTime(0.24, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.09);
+    } catch (e) {}
+  }
+
+  // Very soft, airy "WHOOSH" (for navigation / page switching)
+  function playWhoosh() {
+    try {
+      const ctx = getCtx();
+      const now = ctx.currentTime;
+      const dur = 0.24;
+      const bufferSize = Math.floor(ctx.sampleRate * dur);
+      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+
+      const noise = ctx.createBufferSource();
+      noise.buffer = buffer;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(220, now);
+      filter.frequency.exponentialRampToValueAtTime(750, now + 0.11);
+      filter.frequency.exponentialRampToValueAtTime(180, now + dur);
+
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.12, now + 0.09);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      noise.start(now);
+      noise.stop(now + dur + 0.02);
+    } catch (e) {}
+  }
+
+  doc.addEventListener('pointerdown', (e) => {
+    const t = e.target;
+    if (t.closest('button[kind="primary"], button[kind="secondary"]')) {
+      playWhoosh();
+      playDug();
+    } else if (t.closest('[data-testid="stExpander"] summary, [data-baseweb="select"], input, label')) {
+      playPop();
+    } else {
+      playDug();
+    }
+  }, { passive: true });
+
+  // Custom cursor
   const dot = doc.createElement('div'); dot.id = 'linalab-cursor-dot';
   const ring = doc.createElement('div'); ring.id = 'linalab-cursor-ring';
   doc.body.appendChild(dot); doc.body.appendChild(ring);
@@ -198,12 +303,13 @@ components.html("""
   }
   animateRing();
 
-  // 3) Back to top button
+  // Back to top button
   const topBtn = doc.createElement('button');
   topBtn.id = 'linalab-back-top';
   topBtn.innerHTML = '↑';
   topBtn.title = 'Back to top';
   topBtn.onclick = () => {
+    playWhoosh();
     const scroller = doc.querySelector('[data-testid="stAppViewContainer"]') || win;
     scroller.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -213,18 +319,18 @@ components.html("""
     const scroller = doc.querySelector('[data-testid="stAppViewContainer"]');
     if (!scroller) return;
     scroller.addEventListener('scroll', () => {
-      if (scroller.scrollTop > 220) topBtn.classList.add('show');
+      if (scroller.scrollTop > 200) topBtn.classList.add('show');
       else topBtn.classList.remove('show');
     }, { passive: true });
   }
   bindScroll();
 
-  // 4) Spotlight + Tilt Cards, Magnetic Buttons, Scroll Reveal
+  // Spotlight + Tilt Cards, Magnetic Buttons, Scroll Reveal
   const observer = new win.IntersectionObserver((entries) => {
     entries.forEach(entry => {
       if (entry.isIntersecting) entry.target.classList.add('visible');
     });
-  }, { threshold: 0.12 });
+  }, { threshold: 0.1 });
 
   function enhanceElements() {
     doc.querySelectorAll('.card').forEach(card => {
@@ -242,12 +348,10 @@ components.html("""
         const rotX = ((y / rect.height) - 0.5) * -10;
         card.style.transform = `perspective(700px) rotateX(${rotX}deg) rotateY(${rotY}deg) translateY(-4px)`;
       });
-      card.addEventListener('mouseleave', () => {
-        card.style.transform = '';
-      });
+      card.addEventListener('mouseleave', () => { card.style.transform = ''; });
     });
 
-    doc.querySelectorAll('.stButton button, .stDownloadButton button').forEach(btn => {
+    doc.querySelectorAll('.stDownloadButton button').forEach(btn => {
       if (btn.dataset.mag) return;
       btn.dataset.mag = '1';
       btn.addEventListener('mousemove', (e) => {
@@ -497,222 +601,284 @@ def warp(img, M):
                          resample=Image.BICUBIC, fillcolor=(250, 246, 240))
 
 
-# ---------------------------------------------------------------- HEADER
+# ---------------------------------------------------------------- PERMANENT LEFT NAVIGATION
 logo = data_uri(["assets/logo.png", "logo.png"])
-st.markdown(
-    f'<div class="hero reveal visible"><img src="{logo}"><p class="eyebrow">Industrial Engineering · Class 3 · Group 9</p>'
-    '<h1>LINALAB Studio</h1><p>Interactive Linear Algebra visualized</p></div>',
-    unsafe_allow_html=True,
-)
-
-tab_home, tab_vec, tab_img, tab_eig = st.tabs([
+PAGES = [
     "◈ Overview & Team",
     "↗ Vector Calculator",
     "◩ Matrix & Image",
     "λ Determinant & Eigen",
-])
+]
+if "active_page" not in st.session_state:
+    st.session_state.active_page = PAGES[0]
 
-# ---------------------------------------------------------------- HOME
-with tab_home:
-    st.markdown("### Meet Group 9")
-    st.write("President University · Industrial Engineering class 3 (Batch 2025), built LINALAB for the Linear Algebra final project.")
-    team = [
-        ("Damar Aji Laksono", ("004202500149"), "Damar"),
-        ("Kelia Maura Simanjuntak", ("004202500050"), "Kelia"),
-        ("Selin Anjelia Tambunan", ("004202500077"), "Selin"),
-    ]
-    for col, (name, sid, f) in zip(st.columns(3), team):
-        photo = data_uri([f"assets/{f}.jpeg", f"assets/{f.lower()}.jpg", f"{f}.jpeg", f"{f.lower()}.jpg"])
-        col.markdown(f'<div class="card"><img src="{photo}"><h4>{name}</h4><p>{sid}</p></div>', unsafe_allow_html=True)
+nav_col, main_col = st.columns([1, 3.6], gap="large")
 
-    st.markdown("### Explore our modules")
-    modules = [
-        ("↗ Vector Lab", "Eight 2D & 3D operations with step-by-step LaTeX, interpretation, interactive Plotly graphs, and PDF export."),
-        ("◩ Image Transform", "Built in demo image, 5+ transformations, 3×3 matrix, corner coordinates table, coordinate plane plot, and PDF export."),
-        ("λ Eigen Suite", "Determinant, trace, rank, transpose, inverse, and eigenvalues/eigenvectors for 2×2 and 3×3 matrices."),
-    ]
-    for col, (title, desc) in zip(st.columns(3), modules):
-        col.markdown(f'<div class="card"><h4>{title}</h4><p>{desc}</p></div>', unsafe_allow_html=True)
+with nav_col:
+    st.markdown(
+        f'<div style="background:#F2EBE1; border:1.5px solid #2C1E16; border-radius:20px; '
+        f'padding:1.2rem 1rem; text-align:center; margin-bottom:1rem; box-shadow:3px 3px 0px #2C1E16;">'
+        f'<img src="{logo}" style="width:60px; height:60px; border-radius:14px; margin-bottom:0.4rem;">'
+        f'<h3 style="margin:0; font-weight:700;">LINALAB</h3>'
+        f'<p style="font-size:0.78rem; opacity:0.85; margin:0.2rem 0 0; font-weight:500;">Group 9 · IE Class 3</p>'
+        f'</div>',
+        unsafe_allow_html=True,
+    )
+    for p in PAGES:
+        is_active = st.session_state.active_page == p
+        label = f"●  {p}" if is_active else p
+        if st.button(
+            label,
+            key=f"nav_{p}",
+            use_container_width=True,
+            type="primary" if is_active else "secondary",
+        ):
+            st.session_state.active_page = p
+            st.rerun()
 
-# ---------------------------------------------------------------- VECTOR
-with tab_vec:
-    left, right = st.columns([1, 1.4], gap="large")
-    with left:
-        st.markdown("### Vector input")
-        dim = st.radio("Dimension", ["2D", "3D"], horizontal=True)
-        op = st.selectbox("Operation", OPS)
-        k = st.number_input("Scalar (k)", value=2.0, step=0.5) if op == OPS[2] else 1.0
-        vectors = []
-        for name, defaults in (("A", (3.0, 4.0, 2.0)), ("B", (1.0, -2.0, 5.0))):
-            st.markdown(f"**Vector {name}**")
-            n = int(dim[0])
-            vectors.append(np.array([
-                c.number_input(f"{name}{x}", value=d, step=0.5, key=f"{name}{x}")
-                for c, x, d in zip(st.columns(n), "xyz", defaults)
-            ]))
-    a, b = vectors
-    with right:
-        sol = solve(op, a, b, k)
-        items = [("A", a, BROWN), ("B", b, TAN)]
-        if isinstance(sol, str):
-            st.warning(sol)
-        else:
-            result_box(sol["result"])
-            st.markdown("**Formula**")
-            st.latex(sol["formula"])
-            st.markdown("**Step-by-step calculation**")
-            for step in sol["steps"]:
-                st.latex(step)
-            st.info(f"**Interpretation:** {sol['meaning']}")
-            if sol["vector"] is not None:
-                items.append(("Result", sol["vector"], DARK))
-        plot, png = vector_plots(items)
-        st.plotly_chart(plot, theme=None)
-        if not isinstance(sol, str):
-            lines = [f"Operation: {op}", f"A = {vec(a)}", f"B = {vec(b)}"]
-            if op == OPS[2]:
-                lines.append(f"k = {num(k)}")
-            lines += ["<b>Calculation</b>", *sol["plain"], f"<b>Result: {sol['result']}</b>",
-                      f"Interpretation: {sol['meaning']}"]
-            st.download_button(
-                "↓ Download PDF report",
-                make_pdf("Vector Operation Report", lines, [png]),
-                "linalab_vector.pdf",
-                "application/pdf",
-            )
+page = st.session_state.active_page
 
-# ---------------------------------------------------------------- TRANSFORM
-with tab_img:
-    left, right = st.columns([1, 1.4], gap="large")
-    with left:
-        st.markdown("### Transformation")
-        uploaded = st.file_uploader("Upload PNG / JPG (or use the built-in demo image)", type=["png", "jpg", "jpeg"])
-        preset = st.selectbox("Type", [
-            "Rotation", "Scaling", "Shear",
-            "Reflection (X-axis)", "Reflection (Y-axis)", "Reflection (y = x)",
-            "Translation", "Custom 3×3 matrix",
-        ])
-        M = np.eye(3)
-        if preset == "Rotation":
-            r = np.radians(st.slider("Angle (°), counter-clockwise", -180, 180, 45))
-            M[:2, :2] = [[np.cos(r), -np.sin(r)], [np.sin(r), np.cos(r)]]
-        elif preset == "Scaling":
-            M[0, 0] = st.slider("Scale X", 0.2, 3.0, 1.5, 0.1)
-            M[1, 1] = st.slider("Scale Y", 0.2, 3.0, 0.8, 0.1)
-        elif preset == "Shear":
-            M[0, 1] = st.slider("Shear X", -2.0, 2.0, 0.6, 0.1)
-            M[1, 0] = st.slider("Shear Y", -2.0, 2.0, 0.0, 0.1)
-        elif preset == "Reflection (X-axis)":
-            M[1, 1] = -1
-        elif preset == "Reflection (Y-axis)":
-            M[0, 0] = -1
-        elif preset == "Reflection (y = x)":
-            M[:2, :2] = [[0, 1], [1, 0]]
-        elif preset == "Translation":
-            M[0, 2] = st.slider("Shift X (px)", -150, 150, 50, 5)
-            M[1, 2] = st.slider("Shift Y (px)", -150, 150, 30, 5)
-        else:
-            cols = st.columns(3)
-            for row, col, label, default in [
-                (0, 0, "a11", 1.0), (0, 1, "a12", 0.3), (0, 2, "tx", 0.0),
-                (1, 0, "a21", 0.0), (1, 1, "a22", 1.0), (1, 2, "ty", 0.0),
-            ]:
-                M[row, col] = cols[col].number_input(label, value=default, step=5.0 if col == 2 else 0.2, key=f"t_{label}")
-        st.latex("T = " + bm(M))
-        det = float(np.linalg.det(M[:2, :2]))
-        st.info(f"Area scale factor |det| = {num(abs(det))}" + (" (orientation is flipped)" if det < 0 else ""))
+# ---------------------------------------------------------------- MAIN CONTENT AREA
+with main_col:
+    st.markdown(
+        f'<div class="hero reveal visible"><img src="{logo}"><p class="eyebrow">Industrial Engineering · Class 3 · Group 9</p>'
+        '<h1>LINALAB Studio</h1><p style="font-weight:500; opacity:0.85;">Interactive Linear Algebra Playground</p></div>',
+        unsafe_allow_html=True,
+    )
 
-    with right:
-        img = (Image.open(uploaded) if uploaded else demo_image()).convert("RGB")
-        img.thumbnail((360, 360))
-        w, h = img.size
-        corners = np.array([[-w / 2, w / 2, w / 2, -w / 2], [h / 2, h / 2, -h / 2, -h / 2], [1, 1, 1, 1]])
-        moved = M @ corners
-        singular = abs(det) < 1e-9
-        out = None
-        if singular:
-            st.warning("det = 0: the image collapses into a line or point, so no output image is drawn.")
-            st.image(img, caption="Original")
-        else:
-            out = warp(img, M)
-            if out is None:
-                st.warning("Transformation matrix is singular.")
+    # PAGE 1: OVERVIEW & TEAM (Selin kiri, Damar tengah, Kelia kanan)
+    if page == PAGES[0]:
+        st.markdown("### Meet Group 9")
+        st.write("President University · Industrial Engineering (Batch 2025)")
+
+        team = [
+            ("Selin Anjelia Tambunan", "Class 3 · IE", "Group 9", "004202500077", "Selin"),
+            ("Damar Aji Laksono", "Class 3 · IE", "Group 9", "004202500149", "Damar"),
+            ("Kelia Maura Simanjuntak", "Class 3 · IE", "Group 9", "004202500050", "Kelia"),
+        ]
+        cols = st.columns(3, gap="medium")
+        for col, (name, cls, grp, sid, f) in zip(cols, team):
+            photo = data_uri([f"assets/{f}.jpeg", f"assets/{f.lower()}.jpg", f"{f}.jpeg", f"{f.lower()}.jpg"])
+            with col:
+                st.markdown(
+                    f'<div class="card" style="margin-bottom:1.8rem;">'
+                    f'<img src="{photo}" style="width:150px; height:150px; object-fit:cover; border-radius:20px; margin-bottom:0.9rem;">'
+                    f'<h4 class="team-name">{name}</h4>'
+                    f'<div class="team-meta">'
+                    f'<div><span>Class</span><strong>{cls}</strong></div>'
+                    f'<div><span>Group</span><strong>{grp}</strong></div>'
+                    f'<div><span>SID</span><strong>{sid}</strong></div>'
+                    f'</div>'
+                    f'</div>',
+                    unsafe_allow_html=True,
+                )
+
+        st.markdown("### ◈ Project Overview")
+        st.caption("Click any box below to expand what LINALAB can do.")
+
+        with st.expander("↗ Vector Calculator — 2D & 3D Operations", expanded=True):
+            st.markdown("""
+            **8 Complete Operations:** Addition, Subtraction, Scalar Multiplication, Dot Product, Cross Product (3D), Magnitude & Unit Vector, Angle Between Vectors, and Vector Projection.
+            - Shows **formula, step-by-step LaTeX calculation, and plain-English interpretation**.
+            - Interactive **Plotly 2D/3D graph** with coordinates & legend.
+            - One-click **PDF report export**.
+            """)
+
+        with st.expander("◩ Matrix & Image Transform — 3×3 Homogeneous"):
+            st.markdown("""
+            **Visual Geometric Playground:** Upload any PNG/JPG or use the built-in house demo image.
+            - Includes **Rotation, Scaling, Shear, Reflection (X, Y, y=x), Translation, and Custom 3×3 Matrix**.
+            - Preserves aspect ratio (`thumbnail`), warns on **singular matrices (`det = 0`)**.
+            - Displays **corner coordinate table**, coordinate-plane plot, PNG download & **PDF report**.
+            """)
+
+        with st.expander("λ Determinant, Inverse & Eigen Suite"):
+            st.markdown("""
+            **Extra LINALAB Exclusive Module** for **2×2 and 3×3** matrices:
+            - **Determinant** with step-by-step / Sarrus breakdown.
+            - **Trace, Rank, Transpose, and Inverse** (with singular-matrix protection).
+            - Real & complex **Eigenvalues ($\\lambda$) and Eigenvectors ($v$)**.
+            """)
+
+    # PAGE 2: VECTOR CALCULATOR
+    elif page == PAGES[1]:
+        left, right = st.columns([1, 1.4], gap="large")
+        with left:
+            st.markdown("### Vector input")
+            dim = st.radio("Dimension", ["2D", "3D"], horizontal=True)
+            op = st.selectbox("Operation", OPS)
+            k = st.number_input("Scalar (k)", value=2.0, step=0.5) if op == OPS[2] else 1.0
+            vectors = []
+            for name, defaults in (("A", (3.0, 4.0, 2.0)), ("B", (1.0, -2.0, 5.0))):
+                st.markdown(f"**Vector {name}**")
+                n = int(dim[0])
+                vectors.append(np.array([
+                    c.number_input(f"{name}{x}", value=d, step=0.5, key=f"{name}{x}")
+                    for c, x, d in zip(st.columns(n), "xyz", defaults)
+                ]))
+        a, b = vectors
+        with right:
+            sol = solve(op, a, b, k)
+            items = [("A", a, BROWN), ("B", b, TAN)]
+            if isinstance(sol, str):
+                st.warning(sol)
+            else:
+                result_box(sol["result"])
+                st.markdown("**Formula**")
+                st.latex(sol["formula"])
+                st.markdown("**Step-by-step calculation**")
+                for step in sol["steps"]:
+                    st.latex(step)
+                st.info(f"**Interpretation:** {sol['meaning']}")
+                if sol["vector"] is not None:
+                    items.append(("Result", sol["vector"], DARK))
+            plot, png = vector_plots(items)
+            st.plotly_chart(plot, theme=None)
+            if not isinstance(sol, str):
+                lines = [f"Operation: {op}", f"A = {vec(a)}", f"B = {vec(b)}"]
+                if op == OPS[2]:
+                    lines.append(f"k = {num(k)}")
+                lines += ["<b>Calculation</b>", *sol["plain"], f"<b>Result: {sol['result']}</b>",
+                          f"Interpretation: {sol['meaning']}"]
+                st.download_button(
+                    "↓ Download PDF report",
+                    make_pdf("Vector Operation Report", lines, [png]),
+                    "linalab_vector.pdf",
+                    "application/pdf",
+                )
+
+    # PAGE 3: MATRIX & IMAGE TRANSFORM
+    elif page == PAGES[2]:
+        left, right = st.columns([1, 1.4], gap="large")
+        with left:
+            st.markdown("### Transformation")
+            uploaded = st.file_uploader("Upload PNG / JPG (or use the built-in demo image)", type=["png", "jpg", "jpeg"])
+            preset = st.selectbox("Type", [
+                "Rotation", "Scaling", "Shear",
+                "Reflection (X-axis)", "Reflection (Y-axis)", "Reflection (y = x)",
+                "Translation", "Custom 3×3 matrix",
+            ])
+            M = np.eye(3)
+            if preset == "Rotation":
+                r = np.radians(st.slider("Angle (°), counter-clockwise", -180, 180, 45))
+                M[:2, :2] = [[np.cos(r), -np.sin(r)], [np.sin(r), np.cos(r)]]
+            elif preset == "Scaling":
+                M[0, 0] = st.slider("Scale X", 0.2, 3.0, 1.5, 0.1)
+                M[1, 1] = st.slider("Scale Y", 0.2, 3.0, 0.8, 0.1)
+            elif preset == "Shear":
+                M[0, 1] = st.slider("Shear X", -2.0, 2.0, 0.6, 0.1)
+                M[1, 0] = st.slider("Shear Y", -2.0, 2.0, 0.0, 0.1)
+            elif preset == "Reflection (X-axis)":
+                M[1, 1] = -1
+            elif preset == "Reflection (Y-axis)":
+                M[0, 0] = -1
+            elif preset == "Reflection (y = x)":
+                M[:2, :2] = [[0, 1], [1, 0]]
+            elif preset == "Translation":
+                M[0, 2] = st.slider("Shift X (px)", -150, 150, 50, 5)
+                M[1, 2] = st.slider("Shift Y (px)", -150, 150, 30, 5)
+            else:
+                cols = st.columns(3)
+                for row, col, label, default in [
+                    (0, 0, "a11", 1.0), (0, 1, "a12", 0.3), (0, 2, "tx", 0.0),
+                    (1, 0, "a21", 0.0), (1, 1, "a22", 1.0), (1, 2, "ty", 0.0),
+                ]:
+                    M[row, col] = cols[col].number_input(label, value=default, step=5.0 if col == 2 else 0.2, key=f"t_{label}")
+            st.latex("T = " + bm(M))
+            det = float(np.linalg.det(M[:2, :2]))
+            st.info(f"Area scale factor |det| = {num(abs(det))}" + (" (orientation is flipped)" if det < 0 else ""))
+
+        with right:
+            img = (Image.open(uploaded) if uploaded else demo_image()).convert("RGB")
+            img.thumbnail((360, 360))
+            w, h = img.size
+            corners = np.array([[-w / 2, w / 2, w / 2, -w / 2], [h / 2, h / 2, -h / 2, -h / 2], [1, 1, 1, 1]])
+            moved = M @ corners
+            singular = abs(det) < 1e-9
+            out = None
+            if singular:
+                st.warning("det = 0: the image collapses into a line or point, so no output image is drawn.")
                 st.image(img, caption="Original")
             else:
-                c1, c2 = st.columns(2)
-                c1.image(img, caption="Original", use_container_width=True)
-                c2.image(out, caption=f"Transformed: {preset}", use_container_width=True)
-                st.caption("Parts that move outside the original frame are cropped.")
+                out = warp(img, M)
+                if out is None:
+                    st.warning("Transformation matrix is singular.")
+                    st.image(img, caption="Original")
+                else:
+                    c1, c2 = st.columns(2)
+                    c1.image(img, caption="Original", use_container_width=True)
+                    c2.image(out, caption=f"Transformed: {preset}", use_container_width=True)
+                    st.caption("Parts that move outside the original frame are cropped.")
 
-        st.markdown("#### Corner coordinates (origin at image centre, px)")
-        rows = [
-            [n, vec(p), vec(q)]
-            for n, p, q in zip(["Top left", "Top right", "Bottom right", "Bottom left"], corners[:2].T, moved[:2].T)
-        ]
-        st.dataframe(pd.DataFrame(rows, columns=["Corner", "Original", "Transformed"]), hide_index=True)
+            st.markdown("#### Corner coordinates (origin at image centre, px)")
+            rows = [
+                [n, vec(p), vec(q)]
+                for n, p, q in zip(["Top left", "Top right", "Bottom right", "Bottom left"], corners[:2].T, moved[:2].T)
+            ]
+            st.dataframe(pd.DataFrame(rows, columns=["Corner", "Original", "Transformed"]), hide_index=True)
 
-        plot = go.Figure()
-        mfig, axm = plt.subplots(figsize=(6, 4.5))
-        for name, pts, color, dash in [("Original", corners, TAN, "dash"), ("Transformed", moved, BROWN, "solid")]:
-            x, y = [list(pts[j]) + [pts[j][0]] for j in (0, 1)]
-            plot.add_trace(go.Scatter(x=x, y=y, name=name, fill="toself", mode="lines+markers",
-                                      line=dict(color=color, dash=dash)))
-            axm.plot(x, y, "--" if dash == "dash" else "-", color=color, label=name)
-        plot.update_xaxes(title="X", zeroline=True, zerolinecolor="#8C735E")
-        plot.update_yaxes(title="Y", zeroline=True, zerolinecolor="#8C735E", scaleanchor="x")
-        plot.update_layout(height=420, paper_bgcolor=BG, plot_bgcolor=BG, font_color=DARK)
-        st.plotly_chart(plot, theme=None)
-        axm.set_aspect("equal")
-        axm.grid(alpha=.4)
-        axm.set_xlabel("X")
-        axm.set_ylabel("Y")
-        axm.legend()
-        graph = fig_bytes(mfig)
+            plot = go.Figure()
+            mfig, axm = plt.subplots(figsize=(6, 4.5))
+            for name, pts, color, dash in [("Original", corners, TAN, "dash"), ("Transformed", moved, BROWN, "solid")]:
+                x, y = [list(pts[j]) + [pts[j][0]] for j in (0, 1)]
+                plot.add_trace(go.Scatter(x=x, y=y, name=name, fill="toself", mode="lines+markers",
+                                          line=dict(color=color, dash=dash)))
+                axm.plot(x, y, "--" if dash == "dash" else "-", color=color, label=name)
+            plot.update_xaxes(title="X", zeroline=True, zerolinecolor="#8C735E")
+            plot.update_yaxes(title="Y", zeroline=True, zerolinecolor="#8C735E", scaleanchor="x")
+            plot.update_layout(height=420, paper_bgcolor=BG, plot_bgcolor=BG, font_color=DARK)
+            st.plotly_chart(plot, theme=None)
+            axm.set_aspect("equal")
+            axm.grid(alpha=.4)
+            axm.set_xlabel("X")
+            axm.set_ylabel("Y")
+            axm.legend()
+            graph = fig_bytes(mfig)
 
-        if out is not None:
-            d1, d2 = st.columns(2)
-            d1.download_button("↓ Download image (PNG)", png_bytes(out), "linalab_transformed.png", "image/png")
-            lines = [f"Transformation: {preset}", "Homogeneous matrix T:", *[vec(row) for row in M], f"det = {num(det)}"]
-            report = make_pdf(
-                "Image Transformation Report",
-                lines,
-                [png_bytes(img), png_bytes(out), graph],
-                [["Corner", "Original", "Transformed"], *rows],
-            )
-            d2.download_button("↓ Download PDF report", report, "linalab_transform.pdf", "application/pdf")
+            if out is not None:
+                d1, d2 = st.columns(2)
+                d1.download_button("↓ Download image (PNG)", png_bytes(out), "linalab_transformed.png", "image/png")
+                lines = [f"Transformation: {preset}", "Homogeneous matrix T:", *[vec(row) for row in M], f"det = {num(det)}"]
+                report = make_pdf(
+                    "Image Transformation Report",
+                    lines,
+                    [png_bytes(img), png_bytes(out), graph],
+                    [["Corner", "Original", "Transformed"], *rows],
+                )
+                d2.download_button("↓ Download PDF report", report, "linalab_transform.pdf", "application/pdf")
 
-# ---------------------------------------------------------------- DET / INVERSE / EIGEN
-with tab_eig:
-    left, right = st.columns([1, 1.35], gap="large")
-    with left:
-        st.markdown("### Matrix input")
-        n = int(st.radio("Size", ["2×2", "3×3"], horizontal=True)[0])
-        defaults = [[4, 1], [2, 3]] if n == 2 else [[2, 1, 0], [1, 3, 1], [0, 1, 2]]
-        A = np.zeros((n, n))
-        for i in range(n):
-            for j, col in enumerate(st.columns(n)):
-                A[i, j] = col.number_input(f"a{i+1}{j+1}", value=float(defaults[i][j]), step=1.0, key=f"m{n}_{i}{j}")
-        st.latex("A = " + bm(A))
-    with right:
-        det = float(np.linalg.det(A))
-        rank = int(np.linalg.matrix_rank(A))
-        result_box(f"det(A) = {num(det)} | trace = {num(np.trace(A))} | rank = {rank}")
-        with st.expander("Determinant steps", expanded=True):
-            if n == 2:
-                st.latex(rf"\det A=({num(A[0,0])})({num(A[1,1])})-({num(A[0,1])})({num(A[1,0])})={num(det)}")
-            else:
-                pos = sum(A[0, j] * A[1, (j + 1) % 3] * A[2, (j + 2) % 3] for j in range(3))
-                neg = sum(A[0, j] * A[1, (j - 1) % 3] * A[2, (j - 2) % 3] for j in range(3))
-                st.latex(rf"\det A=\text{{(Sarrus)}}=({num(pos)})-({num(neg)})={num(det)}")
-        with st.expander("Transpose and inverse", expanded=True):
-            st.latex("A^T = " + bm(A.T))
-            if rank == n and abs(det) > 1e-9:
-                st.latex("A^{-1} = " + bm(np.linalg.inv(A)))
-            else:
-                st.warning("The matrix is singular (or nearly singular), so it has no inverse.")
-        with st.expander("Eigenvalues and eigenvectors", expanded=True):
-            def fmt(z):
-                return num(z.real) if abs(z.imag) < 1e-9 else f"{z.real:.3f}{z.imag:+.3f}i"
-            values, vectors_ = np.linalg.eig(A)
-            for i, value in enumerate(values):
-                st.markdown(f"**λ{i+1}** = `{fmt(value)}`, **v{i+1}** = `[{', '.join(fmt(x) for x in vectors_[:, i])}]`")
+    # PAGE 4: DETERMINANT, INVERSE & EIGEN
+    elif page == PAGES[3]:
+        left, right = st.columns([1, 1.35], gap="large")
+        with left:
+            st.markdown("### Matrix input")
+            n = int(st.radio("Size", ["2×2", "3×3"], horizontal=True)[0])
+            defaults = [[4, 1], [2, 3]] if n == 2 else [[2, 1, 0], [1, 3, 1], [0, 1, 2]]
+            A = np.zeros((n, n))
+            for i in range(n):
+                for j, col in enumerate(st.columns(n)):
+                    A[i, j] = col.number_input(f"a{i+1}{j+1}", value=float(defaults[i][j]), step=1.0, key=f"m{n}_{i}{j}")
+            st.latex("A = " + bm(A))
+        with right:
+            det = float(np.linalg.det(A))
+            rank = int(np.linalg.matrix_rank(A))
+            result_box(f"det(A) = {num(det)} | trace = {num(np.trace(A))} | rank = {rank}")
+            with st.expander("Determinant steps", expanded=True):
+                if n == 2:
+                    st.latex(rf"\det A=({num(A[0,0])})({num(A[1,1])})-({num(A[0,1])})({num(A[1,0])})={num(det)}")
+                else:
+                    pos = sum(A[0, j] * A[1, (j + 1) % 3] * A[2, (j + 2) % 3] for j in range(3))
+                    neg = sum(A[0, j] * A[1, (j - 1) % 3] * A[2, (j - 2) % 3] for j in range(3))
+                    st.latex(rf"\det A=\text{{(Sarrus)}}=({num(pos)})-({num(neg)})={num(det)}")
+            with st.expander("Transpose and inverse", expanded=True):
+                st.latex("A^T = " + bm(A.T))
+                if rank == n and abs(det) > 1e-9:
+                    st.latex("A^{-1} = " + bm(np.linalg.inv(A)))
+                else:
+                    st.warning("The matrix is singular (or nearly singular), so it has no inverse.")
+            with st.expander("Eigenvalues and eigenvectors", expanded=True):
+                def fmt(z):
+                    return num(z.real) if abs(z.imag) < 1e-9 else f"{z.real:.3f}{z.imag:+.3f}i"
+                values, vectors_ = np.linalg.eig(A)
+                for i, value in enumerate(values):
+                    st.markdown(f"**λ{i+1}** = `{fmt(value)}`, **v{i+1}** = `[{', '.join(fmt(x) for x in vectors_[:, i])}]`")
