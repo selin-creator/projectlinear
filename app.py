@@ -1,609 +1,718 @@
-import streamlit as st
-from pathlib import Path
 import base64
-import numpy as np
-import matplotlib.pyplot as plt
+import os
+from io import BytesIO
 
-# ==========================================
-# PAGE CONFIGURATION
-# ==========================================
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+import plotly.graph_objects as go
+import streamlit as st
+import streamlit.components.v1 as components
+from PIL import Image, ImageDraw
+from reportlab.lib import colors
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.styles import getSampleStyleSheet
+from reportlab.platypus import Image as PdfImage, Paragraph, SimpleDocTemplate, Spacer, Table
+
 st.set_page_config(
-    page_title="Group 9 • Linear Algebra Studio",
-    page_icon="✨",
+    page_title="LINALAB | Linear Algebra Studio",
+    page_icon="◈",
     layout="wide",
-    initial_sidebar_state="expanded"
+    initial_sidebar_state="collapsed",
 )
 
-BASE_DIR = Path(__file__).parent
+BROWN, TAN, DARK, BG = "#8C5A3C", "#C88D60", "#2C1E16", "#FAF6F0"
 
-def find_photo(exact_names, folder_hint=""):
-    """Cari foto sesuai nama file asli di LINALAB."""
-    for name in exact_names:
-        p = BASE_DIR / name
-        if p.exists() and p.is_file():
-            return p
-    if folder_hint:
-        sub = BASE_DIR / folder_hint
-        if sub.exists() and sub.is_dir():
-            for f in sub.iterdir():
-                if f.is_file() and f.suffix.lower() in [".jpg", ".jpeg", ".png", ".webp"]:
-                    return f
-    return None
-
-def img_to_base64_tag(path: Path, alt: str, pos: str) -> str:
-    ext = path.suffix.lower().replace(".", "")
-    if ext == "jpg":
-        ext = "jpeg"
-    with open(path, "rb") as f:
-        b64 = base64.b64encode(f.read()).decode()
-    return f'<img src="data:image/{ext};base64,{b64}" alt="{alt}" style="object-position: {pos};">'
-
-# ==========================================
-# WARM CREAM / EARTH-TONE THEME
-# ==========================================
+# ---------------------------------------------------------------- STYLE
 st.markdown("""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Syne:wght@600;700;800&display=swap');
 
-html, body, [class*="css"] {
-    font-family: 'Plus Jakarta Sans', sans-serif !important;
+html { scroll-behavior: smooth; }
+.stApp, [data-testid="stHeader"] {
+    background: #FAF6F0;
+    color: #2C1E16;
+    font-family: 'DM Sans', sans-serif;
 }
+#MainMenu, footer, header { visibility: hidden; }
+.block-container { max-width: 1200px; padding-top: 1.5rem; padding-bottom: 4rem; }
+p, label, li { color: #2C1E16; }
+h1, h2, h3, h4 { font-family: 'Syne', sans-serif !important; color: #2C1E16 !important; letter-spacing: -0.02em; }
 
-.stApp {
-    background: linear-gradient(160deg, #faf7f2 0%, #f3ece2 50%, #efe6d8 100%);
-    color: #2c241e;
-}
-
-[data-testid="stSidebar"] {
-    background-color: #ffffff;
-    border-right: 1px solid #e5dcd0;
-}
-
-[data-testid="stSidebar"] * {
-    color: #3a3028 !important;
-}
-
-/* Hero Banner */
-.hero-box {
-    background: rgba(255, 255, 255, 0.88);
-    backdrop-filter: blur(10px);
-    border: 1px solid #e6ddd0;
-    border-radius: 28px;
-    padding: 36px 28px;
-    text-align: center;
-    margin-bottom: 30px;
-    box-shadow: 0 10px 30px rgba(74, 58, 42, 0.06);
-}
-
-.hero-pill {
-    display: inline-block;
-    background: #ede4d6;
-    color: #6b533e;
-    font-size: 0.78rem;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    padding: 6px 16px;
-    border-radius: 999px;
-    margin-bottom: 14px;
-}
-
-.hero-title {
-    font-size: 2.75rem;
-    font-weight: 800;
-    color: #2b2118;
-    margin: 0 0 8px 0;
-    letter-spacing: -0.03em;
-}
-
-.hero-sub {
-    font-size: 1.02rem;
-    color: #786656;
-    max-width: 640px;
-    margin: 0 auto;
-    line-height: 1.55;
-}
-
-/* Team Cards */
-.team-card {
-    border-radius: 26px;
-    padding: 20px 20px 26px 20px;
-    text-align: center;
-    transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-    box-shadow: 0 8px 24px rgba(58, 44, 32, 0.06);
-    border: 1.5px solid rgba(255, 255, 255, 0.9);
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    height: 100%;
-    min-height: 410px;
-}
-
-.team-card:hover {
-    transform: translateY(-8px);
-    box-shadow: 0 18px 36px rgba(58, 44, 32, 0.12);
-}
-
-.team-card img {
-    width: 100%;
-    aspect-ratio: 1 / 1;
-    object-fit: cover;
-    border-radius: 18px;
-    margin-bottom: 16px;
-    display: block;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.07);
-    transition: transform 0.3s ease;
-}
-
-.team-card:hover img {
-    transform: scale(1.03);
-}
-
-.member-name {
-    font-size: 1.12rem;
-    font-weight: 700;
-    color: #2b2118;
-    margin: 4px 0 10px 0;
-    line-height: 1.3;
-    min-height: 2.6em;
-    display: flex;
-    align-items: center;
+/* Sticky Tabs Header */
+.stTabs [data-baseweb="tab-list"] {
+    position: sticky;
+    top: 0;
+    z-index: 999;
+    background: rgba(250, 246, 240, 0.88);
+    backdrop-filter: blur(12px);
+    padding: 0.65rem 0;
     justify-content: center;
+    gap: 8px;
+    border-bottom: 1px solid #E0D5C1;
 }
-
-.id-badge {
-    display: inline-block;
-    padding: 6px 18px;
+.stTabs [data-baseweb="tab"] {
+    padding: 0 20px;
     border-radius: 999px;
-    font-size: 0.84rem;
+    transition: all 0.25s ease;
+    font-family: 'DM Sans', sans-serif;
     font-weight: 600;
-    background: rgba(255, 255, 255, 0.92);
-    color: #5c4938;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
 }
+.stTabs [data-baseweb="tab"]:hover { background: #EDE3D5; transform: translateY(-1px); }
+.stTabs [aria-selected="true"] { background: #2C1E16 !important; }
+.stTabs [aria-selected="true"] p { color: #FAF6F0 !important; }
+.stTabs [data-baseweb="tab-highlight"] { display: none; }
 
-.missing-box {
-    width: 100%;
-    aspect-ratio: 1 / 1;
-    border-radius: 18px;
-    background: rgba(255, 255, 255, 0.72);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    color: #786656;
-    font-size: 0.88rem;
-    margin-bottom: 16px;
-    padding: 16px;
-    border: 2px dashed #c9bba8;
-}
+/* Hero & Result Box */
+.hero, .result { background: #F2EBE1; border: 1px solid #E0D5C1; border-radius: 22px; }
+.hero { text-align: center; padding: 2.2rem 2rem; margin-bottom: 1.2rem; }
+.hero img { width: 76px; height: 76px; object-fit: contain; border-radius: 18px; margin-bottom: .6rem; }
+.hero h1 { font-size: 2.6rem; margin: 0.2rem 0; }
+.hero .eyebrow { text-transform: uppercase; letter-spacing: 0.14em; font-size: 0.78rem; color: #8C5A3C; font-weight: 700; }
+.result { border-left: 5px solid #8C5A3C; padding: 1rem 1.3rem; margin-bottom: 1rem; font-size: 1.2rem; font-weight: 700; }
 
-/* Feature Cards */
-.feature-card {
-    background: rgba(255, 255, 255, 0.88);
-    border: 1px solid #e6ddd0;
-    border-radius: 20px;
-    padding: 18px 20px;
-    height: 100%;
-    min-height: 118px;
-    box-shadow: 0 4px 14px rgba(58, 44, 32, 0.04);
-    transition: transform 0.2s ease;
-    margin-bottom: 12px;
-}
-
-.feature-card:hover {
-    transform: translateY(-4px);
-}
-
-.feature-title {
-    font-size: 0.98rem;
-    font-weight: 700;
-    color: #2b2118;
-    margin-bottom: 6px;
-}
-
-.feature-desc {
-    font-size: 0.85rem;
-    color: #786656;
-    line-height: 1.45;
-}
-
-.footer-note {
+/* Spotlight + Tilt Card */
+.card {
+    position: relative;
+    overflow: hidden;
+    background: #FFFFFF;
+    border: 1px solid #E0D5C1;
+    border-radius: 22px;
+    padding: 1.6rem 1.4rem;
     text-align: center;
-    color: #8c7a69;
-    font-size: 0.86rem;
-    margin-top: 2.5rem;
-    padding-bottom: 1rem;
+    min-height: 155px;
+    transform-style: preserve-3d;
+    transition: transform 0.18s ease-out, border-color 0.25s ease, box-shadow 0.25s ease;
+    will-change: transform;
 }
+.card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(280px circle at var(--mx, 50%) var(--my, 50%), rgba(140, 90, 60, 0.16), transparent 65%);
+    opacity: 0;
+    transition: opacity 0.25s ease;
+    pointer-events: none;
+}
+.card:hover::before { opacity: 1; }
+.card:hover { border-color: #8C5A3C; box-shadow: 0 18px 40px rgba(44, 30, 22, 0.08); }
+.card img { width: 150px; height: 150px; object-fit: cover; border-radius: 20px; margin-bottom: .9rem; }
 
-h1, h2, h3, h4, p, label, .stMarkdown {
-    color: #2b2118;
+/* Scroll reveal */
+.reveal { opacity: 0; transform: translateY(20px); transition: opacity 0.6s ease, transform 0.6s ease; }
+.reveal.visible { opacity: 1; transform: translateY(0); }
+
+/* Magnetic Buttons */
+.stButton button, .stDownloadButton button {
+    background: #2C1E16;
+    border: none;
+    border-radius: 999px;
+    padding: 0.55rem 1.35rem;
+    transition: transform 0.15s ease-out, background 0.25s ease, box-shadow 0.25s ease;
 }
+.stButton button:hover, .stDownloadButton button:hover {
+    background: #8C5A3C;
+    box-shadow: 0 10px 24px rgba(140, 90, 60, 0.25);
+}
+.stDownloadButton button p, .stButton button p { color: #FAF6F0 !important; font-weight: 600; }
+
+/* Dropdown */
+div[data-baseweb="select"] > div {
+    border-radius: 14px !important;
+    border-color: #E0D5C1 !important;
+    background: #FFFFFF !important;
+}
+div[data-baseweb="select"] > div:hover { border-color: #8C5A3C !important; }
+
+/* Custom Cursor & Back to Top (rendered in parent DOM by JS) */
+#linalab-cursor-dot, #linalab-cursor-ring {
+    position: fixed; top: 0; left: 0; pointer-events: none; z-index: 99999;
+    transform: translate(-50%, -50%); border-radius: 50%;
+}
+#linalab-cursor-dot { width: 8px; height: 8px; background: #2C1E16; }
+#linalab-cursor-ring {
+    width: 34px; height: 34px; border: 1.5px solid rgba(140, 90, 60, 0.7);
+    transition: width 0.2s ease, height 0.2s ease, border-color 0.2s ease;
+}
+#linalab-back-top {
+    position: fixed; right: 24px; bottom: 24px; z-index: 9999;
+    width: 46px; height: 46px; border-radius: 50%;
+    border: 1px solid #E0D5C1; background: #2C1E16; color: #FAF6F0;
+    font-size: 18px; cursor: pointer; opacity: 0; pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.2s ease, background 0.2s ease;
+    box-shadow: 0 10px 25px rgba(44, 30, 22, 0.2);
+}
+#linalab-back-top.show { opacity: 1; pointer-events: auto; }
+#linalab-back-top:hover { background: #8C5A3C; transform: translateY(-3px); }
 </style>
 """, unsafe_allow_html=True)
 
-# ==========================================
-# SIDEBAR NAVIGATION
-# ==========================================
-st.sidebar.markdown("## ✨ Linear Algebra Studio")
-st.sidebar.caption("Group 9 • Class 3 IEN")
-st.sidebar.markdown("---")
+# ---------------------------------------------------------------- INTERACTIVE FX + "DUG" CLICK SOUND
+components.html("""
+<script>
+(function() {
+  const doc = window.parent.document;
+  const win = window.parent;
 
-page = st.sidebar.radio(
-    "Navigation",
-    [
-        "🏠 Home & Team Profile",
-        "➕ Vector Operations",
-        "🔄 Geometric Transformations",
-        "🧮 Matrix & Determinant Lab",
-        "📐 Linear Independence",
-        "📊 Linear Equations Solver"
+  if (win.__linalabFXLoaded) return;
+  win.__linalabFXLoaded = true;
+
+  // 1) Web Audio API "dug" thump sound on click
+  let audioCtx = null;
+  function playDug() {
+    try {
+      if (!audioCtx) audioCtx = new (win.AudioContext || win.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(145, now);
+      osc.frequency.exponentialRampToValueAtTime(48, now + 0.09);
+      gain.gain.setValueAtTime(0.28, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.12);
+    } catch (e) {}
+  }
+  doc.addEventListener('pointerdown', playDug, { passive: true });
+
+  // 2) Custom cursor
+  const dot = doc.createElement('div'); dot.id = 'linalab-cursor-dot';
+  const ring = doc.createElement('div'); ring.id = 'linalab-cursor-ring';
+  doc.body.appendChild(dot); doc.body.appendChild(ring);
+  let rx = 0, ry = 0, mx = 0, my = 0;
+  doc.addEventListener('mousemove', (e) => {
+    mx = e.clientX; my = e.clientY;
+    dot.style.left = mx + 'px'; dot.style.top = my + 'px';
+  });
+  function animateRing() {
+    rx += (mx - rx) * 0.18;
+    ry += (my - ry) * 0.18;
+    ring.style.left = rx + 'px'; ring.style.top = ry + 'px';
+    win.requestAnimationFrame(animateRing);
+  }
+  animateRing();
+
+  // 3) Back to top button
+  const topBtn = doc.createElement('button');
+  topBtn.id = 'linalab-back-top';
+  topBtn.innerHTML = '↑';
+  topBtn.title = 'Back to top';
+  topBtn.onclick = () => {
+    const scroller = doc.querySelector('[data-testid="stAppViewContainer"]') || win;
+    scroller.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+  doc.body.appendChild(topBtn);
+
+  function bindScroll() {
+    const scroller = doc.querySelector('[data-testid="stAppViewContainer"]');
+    if (!scroller) return;
+    scroller.addEventListener('scroll', () => {
+      if (scroller.scrollTop > 220) topBtn.classList.add('show');
+      else topBtn.classList.remove('show');
+    }, { passive: true });
+  }
+  bindScroll();
+
+  // 4) Spotlight + Tilt Cards, Magnetic Buttons, Scroll Reveal
+  const observer = new win.IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) entry.target.classList.add('visible');
+    });
+  }, { threshold: 0.12 });
+
+  function enhanceElements() {
+    doc.querySelectorAll('.card').forEach(card => {
+      if (card.dataset.fx) return;
+      card.dataset.fx = '1';
+      card.classList.add('reveal');
+      observer.observe(card);
+      card.addEventListener('mousemove', (e) => {
+        const rect = card.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        card.style.setProperty('--mx', x + 'px');
+        card.style.setProperty('--my', y + 'px');
+        const rotY = ((x / rect.width) - 0.5) * 10;
+        const rotX = ((y / rect.height) - 0.5) * -10;
+        card.style.transform = `perspective(700px) rotateX(${rotX}deg) rotateY(${rotY}deg) translateY(-4px)`;
+      });
+      card.addEventListener('mouseleave', () => {
+        card.style.transform = '';
+      });
+    });
+
+    doc.querySelectorAll('.stButton button, .stDownloadButton button').forEach(btn => {
+      if (btn.dataset.mag) return;
+      btn.dataset.mag = '1';
+      btn.addEventListener('mousemove', (e) => {
+        const r = btn.getBoundingClientRect();
+        const dx = (e.clientX - (r.left + r.width / 2)) * 0.18;
+        const dy = (e.clientY - (r.top + r.height / 2)) * 0.18;
+        btn.style.transform = `translate(${dx}px, ${dy}px)`;
+      });
+      btn.addEventListener('mouseleave', () => { btn.style.transform = ''; });
+    });
+  }
+
+  new win.MutationObserver(enhanceElements).observe(doc.body, { childList: true, subtree: true });
+  setTimeout(enhanceElements, 300);
+})();
+</script>
+""", height=0, width=0)
+
+
+# ---------------------------------------------------------------- HELPERS
+@st.cache_data(show_spinner=False)
+def data_uri(paths, color="#E8DCCB"):
+    for path in paths:
+        if os.path.exists(path):
+            with open(path, "rb") as f:
+                kind = "png" if path.lower().endswith("png") else "jpeg"
+                return f"data:image/{kind};base64,{base64.b64encode(f.read()).decode()}"
+    img = Image.new("RGB", (300, 300), color)
+    d = ImageDraw.Draw(img)
+    d.ellipse((45, 45, 255, 255), fill=BROWN)
+    d.ellipse((95, 95, 205, 205), fill="#FAF6F0")
+    return f"data:image/png;base64,{base64.b64encode(png_bytes(img)).decode()}"
+
+
+def png_bytes(img):
+    buf = BytesIO()
+    img.save(buf, format="PNG")
+    return buf.getvalue()
+
+
+def fig_bytes(fig):
+    buf = BytesIO()
+    fig.savefig(buf, format="png", dpi=150, bbox_inches="tight")
+    plt.close(fig)
+    return buf.getvalue()
+
+
+def num(x):
+    return f"{round(float(x), 3) + 0:g}"
+
+
+def vec(v):
+    return "(" + ", ".join(num(x) for x in v) + ")"
+
+
+def bm(M):
+    M = np.asarray(M)
+    if M.ndim == 1:
+        M = M.reshape(-1, 1)
+    rows = r" \\ ".join(" & ".join(num(x) for x in row) for row in M)
+    return r"\begin{bmatrix}" + rows + r"\end{bmatrix}"
+
+
+def result_box(text):
+    st.markdown(f'<div class="result">{text}</div>', unsafe_allow_html=True)
+
+
+def make_pdf(title, lines, images, table=None):
+    buf, css = BytesIO(), getSampleStyleSheet()
+    story = [
+        Paragraph(title, css["Title"]),
+        Paragraph("LINALAB - Group 9, Industrial Engineering Class 3, President University", css["Normal"]),
+        Spacer(1, 14),
     ]
+    for line in lines:
+        story += [Paragraph(line, css["BodyText"]), Spacer(1, 4)]
+    if table:
+        story += [
+            Spacer(1, 8),
+            Table(table, style=[("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#8C735E"))]),
+        ]
+    for data in images:
+        w, h = Image.open(BytesIO(data)).size
+        scale = min(420 / w, 300 / h)
+        story += [Spacer(1, 12), PdfImage(BytesIO(data), width=w * scale, height=h * scale)]
+    SimpleDocTemplate(buf, pagesize=A4).build(story)
+    return buf.getvalue()
+
+
+# ---------------------------------------------------------------- VECTOR LOGIC
+OPS = [
+    "Addition (A + B)",
+    "Subtraction (A - B)",
+    "Scalar Multiplication (k · A)",
+    "Dot Product (A · B)",
+    "Cross Product (A × B), 3D only",
+    "Magnitude & Unit Vector",
+    "Angle Between Vectors",
+    "Vector Projection (proj_B A)",
+]
+
+
+def solve(op, a, b, k):
+    i = OPS.index(op)
+    axes = "xyz"[:len(a)]
+    if i in (0, 1):
+        s = "+" if i == 0 else "-"
+        r = a + b if i == 0 else a - b
+        steps = [rf"r_{c} = ({num(x)}) {s} ({num(y)}) = {num(z)}" for c, x, y, z in zip(axes, a, b, r)]
+        plain = [f"r_{c} = ({num(x)}) {s} ({num(y)}) = {num(z)}" for c, x, y, z in zip(axes, a, b, r)]
+        meaning = (
+            "A + B is the total displacement: move along A, then along B."
+            if i == 0
+            else "A - B is the vector that points from the tip of B to the tip of A."
+        )
+        return dict(formula=rf"\vec r = \vec A {s} \vec B", steps=steps, plain=plain,
+                    result=f"A {s} B = {vec(r)}", meaning=meaning, vector=r)
+    if i == 2:
+        r = k * a
+        plain = [f"r_{c} = ({num(k)}) × ({num(x)}) = {num(z)}" for c, x, z in zip(axes, a, r)]
+        steps = [rf"r_{c} = ({num(k)})({num(x)}) = {num(z)}" for c, x, z in zip(axes, a, r)]
+        way = "the same direction" if k > 0 else "the opposite direction" if k < 0 else "no direction (zero vector)"
+        return dict(formula=r"\vec r = k\vec A", steps=steps, plain=plain, result=f"kA = {vec(r)}",
+                    meaning=f"The length is multiplied by {num(abs(k))} and the result has {way}.", vector=r)
+    dot = float(a @ b)
+    terms = " + ".join(f"({num(x)})({num(y)})" for x, y in zip(a, b))
+    ma, mb = float(np.linalg.norm(a)), float(np.linalg.norm(b))
+    if i == 3:
+        meaning = (
+            "The vectors are perpendicular (orthogonal)." if np.isclose(dot, 0)
+            else "The angle between the vectors is acute." if dot > 0
+            else "The angle between the vectors is obtuse or opposite."
+        )
+        return dict(formula=r"\vec A\cdot\vec B=\sum A_iB_i", steps=[f"{terms} = {num(dot)}"],
+                    plain=[f"{terms} = {num(dot)}"], result=f"A · B = {num(dot)}",
+                    meaning=meaning, vector=None)
+    if i == 4:
+        if len(a) == 2:
+            return "Switch the dimension to 3D to compute the cross product."
+        r = np.cross(a, b)
+        plain = [
+            f"r_{c} = ({num(a[p])})({num(b[q])}) - ({num(a[q])})({num(b[p])}) = {num(z)}"
+            for c, p, q, z in zip("xyz", (1, 2, 0), (2, 0, 1), r)
+        ]
+        meaning = (
+            f"The result is perpendicular to A and B. Its length {num(np.linalg.norm(r))} "
+            "equals the area of the parallelogram formed by A and B."
+        )
+        return dict(formula=r"\vec A\times\vec B=(A_yB_z-A_zB_y,\;A_zB_x-A_xB_z,\;A_xB_y-A_yB_x)",
+                    steps=plain, plain=plain, result=f"A × B = {vec(r)}", meaning=meaning, vector=r)
+    if i == 5:
+        if ma == 0:
+            return "A zero vector has no unit vector."
+        u = a / ma
+        squares = " + ".join(f"({num(x)})^2" for x in a)
+        return dict(formula=r"\|\vec A\|=\sqrt{\sum A_i^2},\quad \hat u=\frac{\vec A}{\|\vec A\|}",
+                    steps=[rf"\|\vec A\|=\sqrt{{{squares}}}={num(ma)}", rf"\hat u={bm(u)}"],
+                    plain=[f"|A| = sqrt({squares}) = {num(ma)}", f"u = A / |A| = {vec(u)}"],
+                    result=f"|A| = {num(ma)} and u = {vec(u)}",
+                    meaning="The magnitude is the length of A. The unit vector keeps its direction with length 1.",
+                    vector=u)
+    if i == 6:
+        if ma == 0 or mb == 0:
+            return "The angle is undefined for a zero vector."
+        cos = float(np.clip(dot / (ma * mb), -1, 1))
+        deg = float(np.degrees(np.arccos(cos)))
+        kind = "a right angle" if np.isclose(deg, 90) else "an acute angle" if deg < 90 else "an obtuse or straight angle"
+        return dict(formula=r"\cos\theta=\frac{\vec A\cdot\vec B}{\|\vec A\|\,\|\vec B\|}",
+                    steps=[rf"\cos\theta=\frac{{{num(dot)}}}{{({num(ma)})({num(mb)})}}={cos:.4f}",
+                           rf"\theta=\arccos({cos:.4f})={deg:.2f}^\circ"],
+                    plain=[f"cos(theta) = {num(dot)} / ({num(ma)} × {num(mb)}) = {cos:.4f}",
+                           f"theta = arccos({cos:.4f}) = {deg:.2f}°"],
+                    result=f"theta = {deg:.2f}°", meaning=f"A and B form {kind}.", vector=None)
+    if mb == 0:
+        return "B cannot be a zero vector for projection."
+    s = dot / mb ** 2
+    r = s * b
+    return dict(formula=r"\text{proj}_{\vec B}\vec A=\frac{\vec A\cdot\vec B}{\|\vec B\|^2}\vec B",
+                steps=[rf"\frac{{{num(dot)}}}{{{num(mb ** 2)}}}={num(s)}", rf"{num(s)}\,{bm(b)}={bm(r)}"],
+                plain=[f"scale = {num(dot)} / {num(mb ** 2)} = {num(s)}", f"projection = {num(s)} × {vec(b)} = {vec(r)}"],
+                result=f"proj_B A = {vec(r)}",
+                meaning="This is the part of A that lies along the line of B (the shadow of A on B).", vector=r)
+
+
+def vector_plots(items):
+    is3d = len(items[0][1]) == 3
+    lim = max(3, max(np.abs(v).max() for _, v, _ in items)) * 1.25
+    fig = go.Figure()
+    mfig = plt.figure(figsize=(6, 4.5))
+    max_ = mfig.add_subplot(111, projection="3d" if is3d else None)
+    for name, v, color in items:
+        xyz = [[0, float(c)] for c in v]
+        label = f"{name} {vec(v)}"
+        common = dict(name=label, mode="lines+markers+text", text=["", vec(v)],
+                      textposition="top center", line=dict(color=color, width=6 if is3d else 3))
+        if is3d:
+            fig.add_trace(go.Scatter3d(x=xyz[0], y=xyz[1], z=xyz[2], marker=dict(size=5, symbol="diamond"), **common))
+            max_.quiver(0, 0, 0, *v, color=color, label=label)
+        else:
+            try:
+                fig.add_trace(go.Scatter(x=xyz[0], y=xyz[1], marker=dict(size=[0, 14], symbol="arrow", angleref="previous"), **common))
+            except ValueError:
+                fig.add_trace(go.Scatter(x=xyz[0], y=xyz[1], marker=dict(size=[0, 10], symbol="circle"), **common))
+            max_.quiver(0, 0, *v, angles="xy", scale_units="xy", scale=1, color=color, label=label)
+    max_.set_xlim(-lim, lim)
+    max_.set_ylim(-lim, lim)
+    max_.set_xlabel("X")
+    max_.set_ylabel("Y")
+    if is3d:
+        max_.set_zlim(-lim, lim)
+        max_.set_zlabel("Z")
+        axis = dict(range=[-lim, lim])
+        fig.update_layout(scene=dict(xaxis=dict(title="X", **axis), yaxis=dict(title="Y", **axis),
+                                     zaxis=dict(title="Z", **axis), aspectmode="cube"))
+    else:
+        max_.set_aspect("equal")
+        max_.grid(alpha=.4)
+        fig.update_xaxes(title="X", range=[-lim, lim], zeroline=True, zerolinecolor="#8C735E")
+        fig.update_yaxes(title="Y", range=[-lim, lim], zeroline=True, zerolinecolor="#8C735E", scaleanchor="x")
+    max_.legend()
+    fig.update_layout(height=500, paper_bgcolor=BG, plot_bgcolor=BG, font_color=DARK,
+                      legend=dict(orientation="h"), margin=dict(l=0, r=0, t=20, b=0))
+    return fig, fig_bytes(mfig)
+
+
+# ---------------------------------------------------------------- IMAGE LOGIC
+def demo_image():
+    if os.path.exists("assets/demo.png"):
+        return Image.open("assets/demo.png")
+    img = Image.new("RGB", (360, 300), "#F2EBE1")
+    d = ImageDraw.Draw(img)
+    d.rectangle((90, 130, 270, 260), fill=TAN)
+    d.polygon([(70, 130), (180, 40), (290, 130)], fill=BROWN)
+    d.rectangle((160, 190, 200, 260), fill=DARK)
+    d.ellipse((295, 20, 340, 65), fill="#E3A857")
+    return img
+
+
+def warp(img, M):
+    w, h = img.size
+    to_screen = np.array([[1, 0, w / 2], [0, -1, h / 2], [0, 0, 1]])
+    mat = to_screen @ M @ np.linalg.inv(to_screen)
+    if abs(np.linalg.det(mat)) < 1e-9:
+        return None
+    inv = np.linalg.inv(mat)
+    return img.transform((w, h), Image.AFFINE, tuple(inv[:2].ravel()),
+                         resample=Image.BICUBIC, fillcolor=(250, 246, 240))
+
+
+# ---------------------------------------------------------------- HEADER
+logo = data_uri(["assets/logo.png", "logo.png"])
+st.markdown(
+    f'<div class="hero reveal visible"><img src="{logo}"><p class="eyebrow">Industrial Engineering · Class 3 · Group 9</p>'
+    '<h1>LINALAB Studio</h1><p>Interactive Linear Algebra visualized</p></div>',
+    unsafe_allow_html=True,
 )
 
-st.sidebar.markdown("---")
-st.sidebar.markdown("""
-<div style="background:#f6f1ea;border:1px solid #e5dcd0;border-radius:16px;padding:14px;font-size:0.84rem;line-height:1.65;">
-<b>Industrial Engineering</b><br>
-President University<br>
-Batch 2025 • Class 3<br><br>
-<b>Team Members:</b><br>
-• Damar Aji Laksono<br>
-• Kelia Maura Simanjuntak<br>
-• Selin Anjelia Tambunan
-</div>
-""", unsafe_allow_html=True)
+tab_home, tab_vec, tab_img, tab_eig = st.tabs([
+    "◈ Overview & Team",
+    "↗ Vector Calculator",
+    "◩ Matrix & Image",
+    "λ Determinant & Eigen",
+])
 
-# ==========================================
-# PAGE 1: HOME & TEAM PROFILE
-# ==========================================
-if page == "🏠 Home & Team Profile":
-    st.markdown("""
-    <div class="hero-box">
-        <span class="hero-pill">Group 9 • Class 3 IEN • Linear Algebra</span>
-        <div class="hero-title">Meet Our Team</div>
-        <div class="hero-sub">
-            An interactive Linear Algebra studio for exploring vectors, matrix transformations, determinants, eigenvalues, linear independence, and systems of linear equations in ℝ².
-        </div>
-    </div>
-    """, unsafe_allow_html=True)
-
-    col1, col2, col3 = st.columns(3, gap="large")
-
-    members = [
-        {
-            "col": col1,
-            "name": "Damar Aji Laksono",
-            "id": "004202500149",
-            "files": ["Damar.jpeg", "damar.jpeg", "Damar.jpg", "image.webp"],
-            "folder": "IMAGE 1",
-            "bg": "#e7eee8",  # Soft sage cream
-            "pos": "50% 58%"
-        },
-        {
-            "col": col2,
-            "name": "Kelia Maura Simanjuntak",
-            "id": "004202500050",
-            "files": ["kelia.jpg", "Kelia.jpg", "kelia.jpeg", "image(1).webp"],
-            "folder": "IMAGE 2",
-            "bg": "#f5ebe0",  # Warm beige
-            "pos": "50% 25%"
-        },
-        {
-            "col": col3,
-            "name": "Selin Anjelia Tambunan",
-            "id": "004202500077",
-            "files": ["selin.jpg", "Selin.jpg", "selin.jpeg", "image(2).webp"],
-            "folder": "IMAGE 3",
-            "bg": "#ebe3dc",  # Soft taupe
-            "pos": "50% 20%"
-        }
+# ---------------------------------------------------------------- HOME
+with tab_home:
+    st.markdown("### Meet Group 9")
+    st.write("President University · Industrial Engineering class 3 (Batch 2025), built LINALAB for the Linear Algebra final project.")
+    team = [
+        ("Damar Aji Laksono", ("004202500149"), "Damar"),
+        ("Kelia Maura Simanjuntak", ("004202500050"), "Kelia"),
+        ("Selin Anjelia Tambunan", ("004202500077"), "Selin"),
     ]
+    for col, (name, sid, f) in zip(st.columns(3), team):
+        photo = data_uri([f"assets/{f}.jpeg", f"assets/{f.lower()}.jpg", f"{f}.jpeg", f"{f.lower()}.jpg"])
+        col.markdown(f'<div class="card"><img src="{photo}"><h4>{name}</h4><p>{sid}</p></div>', unsafe_allow_html=True)
 
-    for m in members:
-        with m["col"]:
-            photo_path = find_photo(m["files"], m["folder"])
-            if photo_path is not None:
-                img_html = img_to_base64_tag(photo_path, m["name"], m["pos"])
-            else:
-                img_html = (
-                    f'<div class="missing-box">'
-                    f'<div><b>Photo not found</b><br>{m["files"][0]}</div>'
-                    f'</div>'
-                )
+    st.markdown("### Explore our modules")
+    modules = [
+        ("↗ Vector Lab", "Eight 2D & 3D operations with step-by-step LaTeX, interpretation, interactive Plotly graphs, and PDF export."),
+        ("◩ Image Transform", "Built in demo image, 5+ transformations, 3×3 matrix, corner coordinates table, coordinate plane plot, and PDF export."),
+        ("λ Eigen Suite", "Determinant, trace, rank, transpose, inverse, and eigenvalues/eigenvectors for 2×2 and 3×3 matrices."),
+    ]
+    for col, (title, desc) in zip(st.columns(3), modules):
+        col.markdown(f'<div class="card"><h4>{title}</h4><p>{desc}</p></div>', unsafe_allow_html=True)
 
-            st.markdown(f"""
-            <div class="team-card" style="background-color: {m['bg']};">
-                <div>{img_html}</div>
-                <div>
-                    <div class="member-name">{m['name']}</div>
-                    <span class="id-badge">{m['id']}</span>
-                </div>
-            </div>
-            """, unsafe_allow_html=True)
-
-    st.markdown("<br>", unsafe_allow_html=True)
-    st.markdown("### Explore Interactive Modules")
-
-    r1c1, r1c2, r1c3 = st.columns(3, gap="medium")
-    with r1c1:
-        st.markdown('<div class="feature-card"><div class="feature-title">➕ Vector Operations</div><div class="feature-desc">Addition, subtraction, dot product, magnitude, angle, projection, and live 2D plots.</div></div>', unsafe_allow_html=True)
-    with r1c2:
-        st.markdown('<div class="feature-card"><div class="feature-title">🔄 Geometric Transformations</div><div class="feature-desc">Visualize scaling, shear, rotation, and reflection matrices on a unit square.</div></div>', unsafe_allow_html=True)
-    with r1c3:
-        st.markdown('<div class="feature-card"><div class="feature-title">🧮 Matrix & Determinant Lab</div><div class="feature-desc">Compute determinant, trace, rank, transpose, inverse, and eigenvalues.</div></div>', unsafe_allow_html=True)
-
-    r2c1, r2c2, r2c3 = st.columns(3, gap="medium")
-    with r2c1:
-        st.markdown('<div class="feature-card"><div class="feature-title">📐 Linear Independence</div><div class="feature-desc">Check whether two vectors form a basis and span all of ℝ².</div></div>', unsafe_allow_html=True)
-    with r2c2:
-        st.markdown('<div class="feature-card"><div class="feature-title">📊 Linear Equations Solver</div><div class="feature-desc">Solve 2×2 systems (Ax = b) and visualize the intersection of two lines.</div></div>', unsafe_allow_html=True)
-    with r2c3:
-        st.markdown('<div class="feature-card"><div class="feature-title">✨ Clean Earth-Tone UI</div><div class="feature-desc">Designed with soft cream, beige, sage, and taupe tones for comfortable viewing.</div></div>', unsafe_allow_html=True)
-
-    st.markdown('<div class="footer-note">Group 9 • Class 3 IEN • President University • 2026</div>', unsafe_allow_html=True)
-
-# ==========================================
-# PAGE 2: VECTOR OPERATIONS
-# ==========================================
-elif page == "➕ Vector Operations":
-    st.title("➕ Vector Operations & Visualization")
-    st.write("Input two 2D vectors to calculate addition, subtraction, dot product, magnitude, angle, projection, and visualize them.")
-
-    c1, c2 = st.columns(2)
-    with c1:
-        st.subheader("Vector A")
-        ax = st.number_input("Ax", value=2.0, step=0.5)
-        ay = st.number_input("Ay", value=3.0, step=0.5)
-    with c2:
-        st.subheader("Vector B")
-        bx = st.number_input("Bx", value=1.0, step=0.5)
-        by = st.number_input("By", value=-2.0, step=0.5)
-
-    vA = np.array([ax, ay])
-    vB = np.array([bx, by])
-    vAdd = vA + vB
-    vSub = vA - vB
-    dot = float(np.dot(vA, vB))
-    magA = float(np.linalg.norm(vA))
-    magB = float(np.linalg.norm(vB))
-    angle_deg = float(np.degrees(np.arccos(np.clip(dot / (magA * magB), -1.0, 1.0)))) if (magA > 0 and magB > 0) else 0.0
-    proj = (dot / (magB ** 2)) * vB if magB > 0 else np.array([0.0, 0.0])
-
-    r1, r2, r3, r4 = st.columns(4)
-    r1.metric("A + B", f"({vAdd[0]:.2f}, {vAdd[1]:.2f})")
-    r2.metric("A - B", f"({vSub[0]:.2f}, {vSub[1]:.2f})")
-    r3.metric("Dot Product (A · B)", f"{dot:.2f}")
-    r4.metric("Angle θ", f"{angle_deg:.2f}°")
-
-    r5, r6, r7 = st.columns(3)
-    r5.metric("Magnitude ||A||", f"{magA:.3f}")
-    r6.metric("Magnitude ||B||", f"{magB:.3f}")
-    r7.metric("Proj of A onto B", f"({proj[0]:.2f}, {proj[1]:.2f})")
-
-    fig, ax_plot = plt.subplots(figsize=(6.5, 6.5))
-    fig.patch.set_facecolor("#faf7f2")
-    ax_plot.set_facecolor("#ffffff")
-    ax_plot.quiver(0, 0, vA[0], vA[1], angles="xy", scale_units="xy", scale=1, color="#5c4938", label="Vector A")
-    ax_plot.quiver(0, 0, vB[0], vB[1], angles="xy", scale_units="xy", scale=1, color="#9e7b66", label="Vector B")
-    ax_plot.quiver(0, 0, vAdd[0], vAdd[1], angles="xy", scale_units="xy", scale=1, color="#5f7a61", label="A + B")
-    ax_plot.quiver(0, 0, vSub[0], vSub[1], angles="xy", scale_units="xy", scale=1, color="#b08968", label="A - B")
-
-    limit = max(abs(ax), abs(ay), abs(bx), abs(by), abs(vAdd[0]), abs(vAdd[1]), abs(vSub[0]), abs(vSub[1]), 4.0) + 1.0
-    ax_plot.set_xlim(-limit, limit)
-    ax_plot.set_ylim(-limit, limit)
-    ax_plot.axhline(0, color="#9c8f82", linewidth=0.9)
-    ax_plot.axvline(0, color="#9c8f82", linewidth=0.9)
-    ax_plot.grid(True, linestyle="--", alpha=0.4, color="#cbbfb2")
-    ax_plot.legend(loc="upper right")
-    ax_plot.set_aspect("equal")
-    ax_plot.set_title("2D Vectors in ℝ²", color="#2b2118")
-    st.pyplot(fig)
-
-# ==========================================
-# PAGE 3: GEOMETRIC TRANSFORMATIONS
-# ==========================================
-elif page == "🔄 Geometric Transformations":
-    st.title("🔄 2D Geometric Transformations")
-    st.write("Apply a 2×2 transformation matrix to a unit square and observe how area and orientation change.")
-
-    preset = st.selectbox(
-        "Quick Preset:",
-        ["Custom", "Identity", "Scaling (2×)", "Horizontal Shear", "Rotation 90° CCW", "Reflection across X-axis"]
-    )
-    presets = {
-        "Identity": (1.0, 0.0, 0.0, 1.0),
-        "Scaling (2×)": (2.0, 0.0, 0.0, 2.0),
-        "Horizontal Shear": (1.0, 0.8, 0.0, 1.0),
-        "Rotation 90° CCW": (0.0, -1.0, 1.0, 0.0),
-        "Reflection across X-axis": (1.0, 0.0, 0.0, -1.0),
-        "Custom": (1.5, 0.5, 0.0, 1.0)
-    }
-    da, db, dc, dd = presets[preset]
-
-    m1, m2 = st.columns(2)
-    with m1:
-        a = st.number_input("a (row 1, col 1)", value=float(da), step=0.1)
-        c = st.number_input("c (row 2, col 1)", value=float(dc), step=0.1)
-    with m2:
-        b = st.number_input("b (row 1, col 2)", value=float(db), step=0.1)
-        d = st.number_input("d (row 2, col 2)", value=float(dd), step=0.1)
-
-    M = np.array([[a, b], [c, d]])
-    det = float(np.linalg.det(M))
-
-    col_info1, col_info2 = st.columns(2)
-    col_info1.metric("Determinant det(M)", f"{det:.3f}")
-    col_info2.metric("Area Scaling Factor |det(M)|", f"{abs(det):.3f}×")
-
-    if det < 0:
-        st.warning("Negative determinant: the transformation **flips orientation**.")
-    elif np.isclose(det, 0):
-        st.error("Zero determinant: the 2D shape is **squished into a line or point**.")
-    else:
-        st.success("Positive determinant: orientation is **preserved**.")
-
-    square = np.array([[0, 1, 1, 0, 0], [0, 0, 1, 1, 0]])
-    transformed = M @ square
-
-    fig, ax_plot = plt.subplots(figsize=(6.5, 6.5))
-    fig.patch.set_facecolor("#faf7f2")
-    ax_plot.set_facecolor("#ffffff")
-    ax_plot.plot(square[0], square[1], linestyle="--", color="#a6998c", linewidth=1.8, label="Original Unit Square")
-    ax_plot.fill(square[0], square[1], color="#ebe3dc", alpha=0.5)
-    ax_plot.plot(transformed[0], transformed[1], color="#5c4938", linewidth=2.4, label="Transformed Shape")
-    ax_plot.fill(transformed[0], transformed[1], color="#d4c3b3", alpha=0.65)
-
-    limit = max(float(np.max(np.abs(transformed))), 2.5) + 0.8
-    ax_plot.set_xlim(-limit, limit)
-    ax_plot.set_ylim(-limit, limit)
-    ax_plot.axhline(0, color="#9c8f82", linewidth=0.9)
-    ax_plot.axvline(0, color="#9c8f82", linewidth=0.9)
-    ax_plot.grid(True, linestyle="--", alpha=0.4, color="#cbbfb2")
-    ax_plot.legend(loc="upper right")
-    ax_plot.set_aspect("equal")
-    ax_plot.set_title("Linear Transformation on Unit Square", color="#2b2118")
-    st.pyplot(fig)
-
-# ==========================================
-# PAGE 4: MATRIX & DETERMINANT LAB
-# ==========================================
-elif page == "🧮 Matrix & Determinant Lab":
-    st.title("🧮 Matrix & Determinant Lab (2×2)")
-    st.write("Analyze a 2×2 matrix: determinant, trace, rank, transpose, inverse, and eigenvalues.")
-
-    c1, c2 = st.columns(2)
-    with c1:
-        a = st.number_input("a₁₁", value=2.0, step=0.5)
-        c = st.number_input("a₂₁", value=1.0, step=0.5)
-    with c2:
-        b = st.number_input("a₁₂", value=3.0, step=0.5)
-        d = st.number_input("a₂₂", value=4.0, step=0.5)
-
-    M = np.array([[a, b], [c, d]])
-    det = float(np.linalg.det(M))
-    trace = float(np.trace(M))
-    rank = int(np.linalg.matrix_rank(M))
-
-    m1, m2, m3 = st.columns(3)
-    m1.metric("Determinant", f"{det:.3f}")
-    m2.metric("Trace (a₁₁ + a₂₂)", f"{trace:.3f}")
-    m3.metric("Rank", f"{rank}")
-
-    col_left, col_right = st.columns(2)
-    with col_left:
-        st.markdown("**Original Matrix (M)**")
-        st.write(M)
-        st.markdown("**Transpose (Mᵀ)**")
-        st.write(M.T)
-    with col_right:
-        st.markdown("**Inverse Matrix (M⁻¹)**")
-        if not np.isclose(det, 0):
-            st.write(np.round(np.linalg.inv(M), 4))
+# ---------------------------------------------------------------- VECTOR
+with tab_vec:
+    left, right = st.columns([1, 1.4], gap="large")
+    with left:
+        st.markdown("### Vector input")
+        dim = st.radio("Dimension", ["2D", "3D"], horizontal=True)
+        op = st.selectbox("Operation", OPS)
+        k = st.number_input("Scalar (k)", value=2.0, step=0.5) if op == OPS[2] else 1.0
+        vectors = []
+        for name, defaults in (("A", (3.0, 4.0, 2.0)), ("B", (1.0, -2.0, 5.0))):
+            st.markdown(f"**Vector {name}**")
+            n = int(dim[0])
+            vectors.append(np.array([
+                c.number_input(f"{name}{x}", value=d, step=0.5, key=f"{name}{x}")
+                for c, x, d in zip(st.columns(n), "xyz", defaults)
+            ]))
+    a, b = vectors
+    with right:
+        sol = solve(op, a, b, k)
+        items = [("A", a, BROWN), ("B", b, TAN)]
+        if isinstance(sol, str):
+            st.warning(sol)
         else:
-            st.error("Matrix is singular (det = 0), so no inverse exists.")
-        eigvals, _ = np.linalg.eig(M)
-        eig_text = ", ".join([f"{v.real:.4f}" if np.isclose(v.imag, 0) else f"{v.real:.4f} + {v.imag:.4f}i" for v in eigvals])
-        st.markdown("**Eigenvalues (λ)**")
-        st.code(eig_text)
+            result_box(sol["result"])
+            st.markdown("**Formula**")
+            st.latex(sol["formula"])
+            st.markdown("**Step-by-step calculation**")
+            for step in sol["steps"]:
+                st.latex(step)
+            st.info(f"**Interpretation:** {sol['meaning']}")
+            if sol["vector"] is not None:
+                items.append(("Result", sol["vector"], DARK))
+        plot, png = vector_plots(items)
+        st.plotly_chart(plot, theme=None)
+        if not isinstance(sol, str):
+            lines = [f"Operation: {op}", f"A = {vec(a)}", f"B = {vec(b)}"]
+            if op == OPS[2]:
+                lines.append(f"k = {num(k)}")
+            lines += ["<b>Calculation</b>", *sol["plain"], f"<b>Result: {sol['result']}</b>",
+                      f"Interpretation: {sol['meaning']}"]
+            st.download_button(
+                "↓ Download PDF report",
+                make_pdf("Vector Operation Report", lines, [png]),
+                "linalab_vector.pdf",
+                "application/pdf",
+            )
 
-# ==========================================
-# PAGE 5: LINEAR INDEPENDENCE
-# ==========================================
-elif page == "📐 Linear Independence":
-    st.title("📐 Linear Independence & Span Checker")
-    st.write("Check whether two vectors v₁ and v₂ in ℝ² are linearly independent and span the entire plane.")
+# ---------------------------------------------------------------- TRANSFORM
+with tab_img:
+    left, right = st.columns([1, 1.4], gap="large")
+    with left:
+        st.markdown("### Transformation")
+        uploaded = st.file_uploader("Upload PNG / JPG (or use the built-in demo image)", type=["png", "jpg", "jpeg"])
+        preset = st.selectbox("Type", [
+            "Rotation", "Scaling", "Shear",
+            "Reflection (X-axis)", "Reflection (Y-axis)", "Reflection (y = x)",
+            "Translation", "Custom 3×3 matrix",
+        ])
+        M = np.eye(3)
+        if preset == "Rotation":
+            r = np.radians(st.slider("Angle (°), counter-clockwise", -180, 180, 45))
+            M[:2, :2] = [[np.cos(r), -np.sin(r)], [np.sin(r), np.cos(r)]]
+        elif preset == "Scaling":
+            M[0, 0] = st.slider("Scale X", 0.2, 3.0, 1.5, 0.1)
+            M[1, 1] = st.slider("Scale Y", 0.2, 3.0, 0.8, 0.1)
+        elif preset == "Shear":
+            M[0, 1] = st.slider("Shear X", -2.0, 2.0, 0.6, 0.1)
+            M[1, 0] = st.slider("Shear Y", -2.0, 2.0, 0.0, 0.1)
+        elif preset == "Reflection (X-axis)":
+            M[1, 1] = -1
+        elif preset == "Reflection (Y-axis)":
+            M[0, 0] = -1
+        elif preset == "Reflection (y = x)":
+            M[:2, :2] = [[0, 1], [1, 0]]
+        elif preset == "Translation":
+            M[0, 2] = st.slider("Shift X (px)", -150, 150, 50, 5)
+            M[1, 2] = st.slider("Shift Y (px)", -150, 150, 30, 5)
+        else:
+            cols = st.columns(3)
+            for row, col, label, default in [
+                (0, 0, "a11", 1.0), (0, 1, "a12", 0.3), (0, 2, "tx", 0.0),
+                (1, 0, "a21", 0.0), (1, 1, "a22", 1.0), (1, 2, "ty", 0.0),
+            ]:
+                M[row, col] = cols[col].number_input(label, value=default, step=5.0 if col == 2 else 0.2, key=f"t_{label}")
+        st.latex("T = " + bm(M))
+        det = float(np.linalg.det(M[:2, :2]))
+        st.info(f"Area scale factor |det| = {num(abs(det))}" + (" (orientation is flipped)" if det < 0 else ""))
 
-    c1, c2 = st.columns(2)
-    with c1:
-        st.subheader("Vector v₁")
-        x1 = st.number_input("v₁x", value=1.0, step=0.5)
-        y1 = st.number_input("v₁y", value=1.0, step=0.5)
-    with c2:
-        st.subheader("Vector v₂")
-        x2 = st.number_input("v₂x", value=1.0, step=0.5)
-        y2 = st.number_input("v₂y", value=-2.0, step=0.5)
+    with right:
+        img = (Image.open(uploaded) if uploaded else demo_image()).convert("RGB")
+        img.thumbnail((360, 360))
+        w, h = img.size
+        corners = np.array([[-w / 2, w / 2, w / 2, -w / 2], [h / 2, h / 2, -h / 2, -h / 2], [1, 1, 1, 1]])
+        moved = M @ corners
+        singular = abs(det) < 1e-9
+        out = None
+        if singular:
+            st.warning("det = 0: the image collapses into a line or point, so no output image is drawn.")
+            st.image(img, caption="Original")
+        else:
+            out = warp(img, M)
+            if out is None:
+                st.warning("Transformation matrix is singular.")
+                st.image(img, caption="Original")
+            else:
+                c1, c2 = st.columns(2)
+                c1.image(img, caption="Original", use_container_width=True)
+                c2.image(out, caption=f"Transformed: {preset}", use_container_width=True)
+                st.caption("Parts that move outside the original frame are cropped.")
 
-    M = np.array([[x1, x2], [y1, y2]])
-    det = float(np.linalg.det(M))
-    st.metric("Determinant of [v₁ | v₂]", f"{det:.3f}")
+        st.markdown("#### Corner coordinates (origin at image centre, px)")
+        rows = [
+            [n, vec(p), vec(q)]
+            for n, p, q in zip(["Top left", "Top right", "Bottom right", "Bottom left"], corners[:2].T, moved[:2].T)
+        ]
+        st.dataframe(pd.DataFrame(rows, columns=["Corner", "Original", "Transformed"]), hide_index=True)
 
-    if not np.isclose(det, 0):
-        st.success("✅ **Linearly Independent!** Since det ≠ 0, v₁ and v₂ form a **basis for ℝ²** and span the entire 2D plane.")
-    else:
-        st.warning("⚠️ **Linearly Dependent!** Since det = 0, one vector is a scalar multiple of the other.")
+        plot = go.Figure()
+        mfig, axm = plt.subplots(figsize=(6, 4.5))
+        for name, pts, color, dash in [("Original", corners, TAN, "dash"), ("Transformed", moved, BROWN, "solid")]:
+            x, y = [list(pts[j]) + [pts[j][0]] for j in (0, 1)]
+            plot.add_trace(go.Scatter(x=x, y=y, name=name, fill="toself", mode="lines+markers",
+                                      line=dict(color=color, dash=dash)))
+            axm.plot(x, y, "--" if dash == "dash" else "-", color=color, label=name)
+        plot.update_xaxes(title="X", zeroline=True, zerolinecolor="#8C735E")
+        plot.update_yaxes(title="Y", zeroline=True, zerolinecolor="#8C735E", scaleanchor="x")
+        plot.update_layout(height=420, paper_bgcolor=BG, plot_bgcolor=BG, font_color=DARK)
+        st.plotly_chart(plot, theme=None)
+        axm.set_aspect("equal")
+        axm.grid(alpha=.4)
+        axm.set_xlabel("X")
+        axm.set_ylabel("Y")
+        axm.legend()
+        graph = fig_bytes(mfig)
 
-    fig, ax_plot = plt.subplots(figsize=(6, 6))
-    fig.patch.set_facecolor("#faf7f2")
-    ax_plot.set_facecolor("#ffffff")
-    ax_plot.quiver(0, 0, x1, y1, angles="xy", scale_units="xy", scale=1, color="#5c4938", label="v₁")
-    ax_plot.quiver(0, 0, x2, y2, angles="xy", scale_units="xy", scale=1, color="#5f7a61", label="v₂")
+        if out is not None:
+            d1, d2 = st.columns(2)
+            d1.download_button("↓ Download image (PNG)", png_bytes(out), "linalab_transformed.png", "image/png")
+            lines = [f"Transformation: {preset}", "Homogeneous matrix T:", *[vec(row) for row in M], f"det = {num(det)}"]
+            report = make_pdf(
+                "Image Transformation Report",
+                lines,
+                [png_bytes(img), png_bytes(out), graph],
+                [["Corner", "Original", "Transformed"], *rows],
+            )
+            d2.download_button("↓ Download PDF report", report, "linalab_transform.pdf", "application/pdf")
 
-    limit = max(abs(x1), abs(y1), abs(x2), abs(y2), 3.0) + 1.0
-    ax_plot.set_xlim(-limit, limit)
-    ax_plot.set_ylim(-limit, limit)
-    ax_plot.axhline(0, color="#9c8f82", linewidth=0.9)
-    ax_plot.axvline(0, color="#9c8f82", linewidth=0.9)
-    ax_plot.grid(True, linestyle="--", alpha=0.4, color="#cbbfb2")
-    ax_plot.legend(loc="upper right")
-    ax_plot.set_aspect("equal")
-    ax_plot.set_title("Vector Direction & Span Check", color="#2b2118")
-    st.pyplot(fig)
-
-# ==========================================
-# PAGE 6: LINEAR EQUATIONS SOLVER
-# ==========================================
-elif page == "📊 Linear Equations Solver":
-    st.title("📊 System of Linear Equations (2×2)")
-    st.write("Solve a system of two linear equations: a₁x + b₁y = c₁ and a₂x + b₂y = c₂.")
-
-    c1, c2 = st.columns(2)
-    with c1:
-        st.subheader("Equation 1: a₁x + b₁y = c₁")
-        a1 = st.number_input("a₁", value=2.0, step=0.5)
-        b1 = st.number_input("b₁", value=1.0, step=0.5)
-        r1 = st.number_input("c₁", value=5.0, step=0.5)
-    with c2:
-        st.subheader("Equation 2: a₂x + b₂y = c₂")
-        a2 = st.number_input("a₂", value=1.0, step=0.5)
-        b2 = st.number_input("b₂", value=-1.0, step=0.5)
-        r2 = st.number_input("c₂", value=1.0, step=0.5)
-
-    A = np.array([[a1, b1], [a2, b2]])
-    b_vec = np.array([r1, r2])
-    det = float(np.linalg.det(A))
-
-    if not np.isclose(det, 0):
-        sol = np.linalg.solve(A, b_vec)
-        st.success(f"✅ **Unique Solution Found:** x = **{sol[0]:.3f}**, y = **{sol[1]:.3f}**")
-        xs = np.linspace(sol[0] - 5, sol[0] + 5, 200)
-    else:
-        sol = None
-        st.warning("⚠️ **No Unique Solution** (lines are parallel or identical since det = 0).")
-        xs = np.linspace(-6, 6, 200)
-
-    fig, ax_plot = plt.subplots(figsize=(6.5, 5.5))
-    fig.patch.set_facecolor("#faf7f2")
-    ax_plot.set_facecolor("#ffffff")
-
-    if not np.isclose(b1, 0):
-        y1_line = (r1 - a1 * xs) / b1
-        ax_plot.plot(xs, y1_line, color="#5c4938", linewidth=2, label=f"{a1}x + {b1}y = {r1}")
-    elif not np.isclose(a1, 0):
-        ax_plot.axvline(r1 / a1, color="#5c4938", linewidth=2, label=f"{a1}x = {r1}")
-
-    if not np.isclose(b2, 0):
-        y2_line = (r2 - a2 * xs) / b2
-        ax_plot.plot(xs, y2_line, color="#5f7a61", linewidth=2, label=f"{a2}x + {b2}y = {r2}")
-    elif not np.isclose(a2, 0):
-        ax_plot.axvline(r2 / a2, color="#5f7a61", linewidth=2, label=f"{a2}x = {r2}")
-
-    if sol is not None:
-        ax_plot.scatter([sol[0]], [sol[1]], color="#b08968", s=90, zorder=5, label="Intersection")
-
-    ax_plot.axhline(0, color="#9c8f82", linewidth=0.9)
-    ax_plot.axvline(0, color="#9c8f82", linewidth=0.9)
-    ax_plot.grid(True, linestyle="--", alpha=0.4, color="#cbbfb2")
-    ax_plot.legend(loc="best")
-    ax_plot.set_title("Graphical Solution of Linear System", color="#2b2118")
-    st.pyplot(fig)
+# ---------------------------------------------------------------- DET / INVERSE / EIGEN
+with tab_eig:
+    left, right = st.columns([1, 1.35], gap="large")
+    with left:
+        st.markdown("### Matrix input")
+        n = int(st.radio("Size", ["2×2", "3×3"], horizontal=True)[0])
+        defaults = [[4, 1], [2, 3]] if n == 2 else [[2, 1, 0], [1, 3, 1], [0, 1, 2]]
+        A = np.zeros((n, n))
+        for i in range(n):
+            for j, col in enumerate(st.columns(n)):
+                A[i, j] = col.number_input(f"a{i+1}{j+1}", value=float(defaults[i][j]), step=1.0, key=f"m{n}_{i}{j}")
+        st.latex("A = " + bm(A))
+    with right:
+        det = float(np.linalg.det(A))
+        rank = int(np.linalg.matrix_rank(A))
+        result_box(f"det(A) = {num(det)} | trace = {num(np.trace(A))} | rank = {rank}")
+        with st.expander("Determinant steps", expanded=True):
+            if n == 2:
+                st.latex(rf"\det A=({num(A[0,0])})({num(A[1,1])})-({num(A[0,1])})({num(A[1,0])})={num(det)}")
+            else:
+                pos = sum(A[0, j] * A[1, (j + 1) % 3] * A[2, (j + 2) % 3] for j in range(3))
+                neg = sum(A[0, j] * A[1, (j - 1) % 3] * A[2, (j - 2) % 3] for j in range(3))
+                st.latex(rf"\det A=\text{{(Sarrus)}}=({num(pos)})-({num(neg)})={num(det)}")
+        with st.expander("Transpose and inverse", expanded=True):
+            st.latex("A^T = " + bm(A.T))
+            if rank == n and abs(det) > 1e-9:
+                st.latex("A^{-1} = " + bm(np.linalg.inv(A)))
+            else:
+                st.warning("The matrix is singular (or nearly singular), so it has no inverse.")
+        with st.expander("Eigenvalues and eigenvectors", expanded=True):
+            def fmt(z):
+                return num(z.real) if abs(z.imag) < 1e-9 else f"{z.real:.3f}{z.imag:+.3f}i"
+            values, vectors_ = np.linalg.eig(A)
+            for i, value in enumerate(values):
+                st.markdown(f"**λ{i+1}** = `{fmt(value)}`, **v{i+1}** = `[{', '.join(fmt(x) for x in vectors_[:, i])}]`")

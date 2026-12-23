@@ -1,4 +1,7 @@
 streamlit
 numpy
+pandas
 matplotlib
-Pillow
+plotly
+Pillow>=10.1.0
+reportlab
