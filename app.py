@@ -642,7 +642,7 @@ page = st.session_state.active_page
 with main_col:
     st.markdown(
         f'<div class="hero reveal visible"><img src="{logo}"><p class="eyebrow">Industrial Engineering · Class 3 · Group 9</p>'
-        '<h1>LINALAB Studio</h1><p style="font-weight:500; opacity:0.85;">Interactive Linear Algebra Playground</p></div>',
+        '<h1>LINALAB Studio</h1><p style="font-weight:500; opacity:0.85;">Interactive Linear Algebra Visualized</p></div>',
         unsafe_allow_html=True,
     )
 
@@ -679,7 +679,7 @@ with main_col:
         with st.expander("↗ Vector Calculator — 2D & 3D Operations", expanded=True):
             st.markdown("""
             **8 Complete Operations:** Addition, Subtraction, Scalar Multiplication, Dot Product, Cross Product (3D), Magnitude & Unit Vector, Angle Between Vectors, and Vector Projection.
-            - Shows **formula, step-by-step LaTeX calculation, and plain-English interpretation**.
+            - Shows **formula, step by step LaTeX calculation, and plain-English interpretation**.
             - Interactive **Plotly 2D/3D graph** with coordinates & legend.
             - One-click **PDF report export**.
             """)
@@ -695,8 +695,8 @@ with main_col:
         with st.expander("λ Determinant, Inverse & Eigen Suite"):
             st.markdown("""
             **Extra LINALAB Exclusive Module** for **2×2 and 3×3** matrices:
-            - **Determinant** with step-by-step / Sarrus breakdown.
-            - **Trace, Rank, Transpose, and Inverse** (with singular-matrix protection).
+            - **Determinant** with step by step / Sarrus breakdown.
+            - **Trace, Rank, Transpose, and Inverse** (with singular matrix protection).
             - Real & complex **Eigenvalues ($\\lambda$) and Eigenvectors ($v$)**.
             """)
 
