@@ -611,23 +611,26 @@ def load_photo(paths, color="#E8DCCB"):
 
 @st.cache_data(show_spinner=False)
 def make_click_wav_b64():
-    """Crisp, loud mechanical click sound effect."""
+    """Warm, aesthetic soft wooden/kalimba UI tap sound."""
     sr = 44100
-    dur = 0.055
+    dur = 0.075
     n = int(sr * dur)
     buf = BytesIO()
-    rng = np.random.default_rng(7)
     with wave.open(buf, "wb") as wf:
         wf.setnchannels(1)
         wf.setsampwidth(2)
         wf.setframerate(sr)
         frames = bytearray()
+        phase1 = 0.0
+        phase2 = 0.0
         for i in range(n):
             t = i / sr
-            snap = np.sin(2.0 * np.pi * 1650.0 * t) * np.exp(-t * 140.0)
-            body = np.sin(2.0 * np.pi * 620.0 * t) * np.exp(-t * 95.0)
-            noise = rng.uniform(-1.0, 1.0) * np.exp(-t * 220.0) * 0.45
-            sample = (snap * 0.8 + body * 0.5 + noise) * 1.15
+            f1 = 310.0 + (520.0 - 310.0) * np.exp(-t * 55.0)
+            f2 = 620.0 + (1040.0 - 620.0) * np.exp(-t * 70.0)
+            phase1 += 2.0 * np.pi * f1 / sr
+            phase2 += 2.0 * np.pi * f2 / sr
+            env = min(1.0, t / 0.004) * np.exp(-t * 48.0)
+            sample = (np.sin(phase1) * 0.78 + np.sin(phase2) * 0.16) * env * 0.9
             val = int(max(-1.0, min(1.0, sample)) * 32767)
             frames += struct.pack("<h", val)
         wf.writeframes(frames)
@@ -1095,7 +1098,7 @@ with st.sidebar:
                 st.session_state.active_page = p
                 st.rerun()
         st.markdown("---")
-    audio_on = st.toggle("Click Sound", value=True, help="Loud crisp click sound effect.")
+    audio_on = st.toggle("Click Sound", value=True, help="Warm aesthetic wooden tap sound effect.")
 
 # hero
 st.markdown(
@@ -1474,16 +1477,16 @@ components.html(f"""
       const now = ctx.currentTime;
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(1600, now);
-      osc.frequency.exponentialRampToValueAtTime(420, now + 0.032);
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(520, now);
+      osc.frequency.exponentialRampToValueAtTime(310, now + 0.045);
       gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(1.0, now + 0.002);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.048);
+      gain.gain.linearRampToValueAtTime(0.55, now + 0.005);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
       osc.connect(gain);
       gain.connect(ctx.destination);
       osc.start(now);
-      osc.stop(now + 0.05);
+      osc.stop(now + 0.08);
     }} catch (e) {{}}
   }}
 
@@ -1500,7 +1503,7 @@ components.html(f"""
         const src = ctx.createBufferSource();
         src.buffer = win.__linalabBuf;
         const g = ctx.createGain();
-        g.gain.value = 1.4;
+        g.gain.value = 0.9;
         src.connect(g);
         g.connect(ctx.destination);
         src.start(0);
