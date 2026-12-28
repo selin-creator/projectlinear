@@ -560,37 +560,6 @@ h1, h2, h3, h4 {
     border-color: var(--accent) !important;
 }
 
-@media (pointer: fine) {
-    #linalab-cursor-dot, #linalab-cursor-ring {
-        position: fixed;
-        top: 0;
-        left: 0;
-        pointer-events: none;
-        z-index: 99999;
-        border-radius: 50%;
-        transform: translate(-50%, -50%);
-    }
-    #linalab-cursor-dot {
-        width: 7px;
-        height: 7px;
-        background: var(--accent);
-        transition: opacity 0.15s ease;
-    }
-    #linalab-cursor-ring {
-        width: 30px;
-        height: 30px;
-        border: 1.8px solid var(--accent);
-        opacity: 0.65;
-        transition: width 0.18s ease, height 0.18s ease, opacity 0.18s ease, background-color 0.18s ease;
-    }
-    #linalab-cursor-ring.hovered {
-        width: 46px;
-        height: 46px;
-        background-color: var(--spot);
-        opacity: 0.9;
-    }
-}
-
 #linalab-back-top {
     position: fixed;
     right: 26px;
@@ -641,23 +610,24 @@ def load_photo(paths, color="#E8DCCB"):
 
 
 @st.cache_data(show_spinner=False)
-def make_deg_wav_b64():
+def make_click_wav_b64():
+    """Crisp, loud mechanical click sound effect."""
     sr = 44100
-    dur = 0.28
+    dur = 0.055
     n = int(sr * dur)
     buf = BytesIO()
+    rng = np.random.default_rng(7)
     with wave.open(buf, "wb") as wf:
         wf.setnchannels(1)
         wf.setsampwidth(2)
         wf.setframerate(sr)
         frames = bytearray()
-        phase = 0.0
         for i in range(n):
             t = i / sr
-            freq = 42.0 + (155.0 - 42.0) * np.exp(-t * 22.0)
-            phase += 2.0 * np.pi * freq / sr
-            env = min(1.0, t / 0.004) * np.exp(-t * 14.0)
-            sample = (np.sin(phase) * 0.85 + np.sin(phase * 1.5) * 0.25) * env
+            snap = np.sin(2.0 * np.pi * 1650.0 * t) * np.exp(-t * 140.0)
+            body = np.sin(2.0 * np.pi * 620.0 * t) * np.exp(-t * 95.0)
+            noise = rng.uniform(-1.0, 1.0) * np.exp(-t * 220.0) * 0.45
+            sample = (snap * 0.8 + body * 0.5 + noise) * 1.15
             val = int(max(-1.0, min(1.0, sample)) * 32767)
             frames += struct.pack("<h", val)
         wf.writeframes(frames)
@@ -1125,7 +1095,7 @@ with st.sidebar:
                 st.session_state.active_page = p
                 st.rerun()
         st.markdown("---")
-    audio_on = st.toggle("Deep Click Sound", value=True, help="Click sound effect.")
+    audio_on = st.toggle("Click Sound", value=True, help="Loud crisp click sound effect.")
 
 # hero
 st.markdown(
@@ -1458,7 +1428,7 @@ elif page == PAGES[2]:
 st.markdown('<div class="footer-bar"></div>', unsafe_allow_html=True)
 st.caption("LINALAB Studio · Group 9 · Industrial Engineering Class 3 · President University")
 
-deg_wav_b64 = make_deg_wav_b64()
+click_wav_b64 = make_click_wav_b64()
 
 components.html(f"""
 <script>
@@ -1467,12 +1437,12 @@ components.html(f"""
   const doc = win.document;
   win.__linalabAudioOn = {str(audio_on).lower()};
   const ACTIVE_PAGE = {repr(page)};
-  const DEG_B64 = "{deg_wav_b64}";
+  const CLICK_B64 = "{click_wav_b64}";
 
-  function ensureCtx() {{
+  function getCtx() {{
     const AC = win.AudioContext || win.webkitAudioContext;
     if (!AC) return null;
-    if (!win.__linalabCtx) {{
+    if (!win.__linalabCtx || win.__linalabCtx.state === 'closed') {{
       win.__linalabCtx = new AC();
     }}
     if (win.__linalabCtx.state === 'suspended') {{
@@ -1481,72 +1451,88 @@ components.html(f"""
     return win.__linalabCtx;
   }}
 
-  function decodeWav(ctx) {{
+  function ensureBuf(ctx) {{
     if (win.__linalabBuf || win.__linalabDecoding) return;
     win.__linalabDecoding = true;
-    const bin = win.atob(DEG_B64);
-    const bytes = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    ctx.decodeAudioData(bytes.buffer, (buf) => {{
-      win.__linalabBuf = buf;
-    }}, () => {{
+    try {{
+      const bin = win.atob(CLICK_B64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      ctx.decodeAudioData(bytes.buffer.slice(0), (buf) => {{
+        win.__linalabBuf = buf;
+        win.__linalabDecoding = false;
+      }}, () => {{
+        win.__linalabDecoding = false;
+      }});
+    }} catch (e) {{
       win.__linalabDecoding = false;
-    }});
+    }}
+  }}
+
+  function playSynth(ctx) {{
+    try {{
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(1600, now);
+      osc.frequency.exponentialRampToValueAtTime(420, now + 0.032);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(1.0, now + 0.002);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.048);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.05);
+    }} catch (e) {{}}
   }}
 
   function playClick() {{
     if (!win.__linalabAudioOn) return;
-    const ctx = ensureCtx();
+    const nowMs = Date.now();
+    if (win.__linalabLastPlay && (nowMs - win.__linalabLastPlay) < 40) return;
+    win.__linalabLastPlay = nowMs;
+
+    const ctx = getCtx();
     if (!ctx) return;
-    if (!win.__linalabBuf) {{
-      decodeWav(ctx);
+    if (win.__linalabBuf) {{
       try {{
-        const now = ctx.currentTime;
-        const osc = ctx.createOscillator();
+        const src = ctx.createBufferSource();
+        src.buffer = win.__linalabBuf;
         const g = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(160, now);
-        osc.frequency.exponentialRampToValueAtTime(45, now + 0.14);
-        g.gain.setValueAtTime(0.001, now);
-        g.gain.linearRampToValueAtTime(0.85, now + 0.005);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-        osc.connect(g);
+        g.gain.value = 1.4;
+        src.connect(g);
         g.connect(ctx.destination);
-        osc.start(now);
-        osc.stop(now + 0.23);
-      }} catch (e) {{}}
-      return;
+        src.start(0);
+      }} catch (e) {{
+        playSynth(ctx);
+      }}
+    }} else {{
+      ensureBuf(ctx);
+      playSynth(ctx);
     }}
-    try {{
-      const src = ctx.createBufferSource();
-      src.buffer = win.__linalabBuf;
-      const g = ctx.createGain();
-      g.gain.value = 1.0;
-      src.connect(g);
-      g.connect(ctx.destination);
-      src.start(0);
-    }} catch (e) {{}}
   }}
 
-  if (!win.__linalabSoundBound) {{
-    win.__linalabSoundBound = true;
-    const trigger = (e) => {{
-      const t = e.target;
-      if (!t || !t.closest) return;
-      const hit = t.closest(
-        'button, summary, details, input, select, label, a, ' +
-        '[role="button"], [role="radio"], [role="option"], [role="listbox"], [role="combobox"], ' +
-        '[data-testid="stExpander"], [data-testid="stRadio"], [data-testid="stSelectbox"], ' +
-        '[data-baseweb="select"], [data-baseweb="radio"], [data-baseweb="popover"], li'
-      );
-      if (hit) playClick();
-    }};
-    doc.addEventListener('pointerdown', trigger, true);
-    doc.addEventListener('click', trigger, true);
-    doc.addEventListener('keydown', (e) => {{
-      if (e.key === 'Enter' || e.key === ' ') playClick();
-    }}, true);
+  if (win.__linalabPtrHandler) {{
+    doc.removeEventListener('pointerdown', win.__linalabPtrHandler, true);
+    doc.removeEventListener('mousedown', win.__linalabPtrHandler, true);
+    doc.removeEventListener('click', win.__linalabPtrHandler, true);
   }}
+  if (win.__linalabKeyHandler) {{
+    doc.removeEventListener('keydown', win.__linalabKeyHandler, true);
+  }}
+
+  win.__linalabPtrHandler = () => playClick();
+  win.__linalabKeyHandler = (e) => {{
+    if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowRight') {{
+      playClick();
+    }}
+  }};
+
+  doc.addEventListener('pointerdown', win.__linalabPtrHandler, true);
+  doc.addEventListener('mousedown', win.__linalabPtrHandler, true);
+  doc.addEventListener('click', win.__linalabPtrHandler, true);
+  doc.addEventListener('keydown', win.__linalabKeyHandler, true);
 
   let sticky = doc.getElementById('linalab-sticky-header');
   if (!sticky) {{
@@ -1594,40 +1580,6 @@ components.html(f"""
     win.addEventListener('scroll', onScroll, {{ passive: true }});
   }}
   onScroll();
-
-  if (win.matchMedia('(pointer: fine)').matches) {{
-    let dot = doc.getElementById('linalab-cursor-dot');
-    let ring = doc.getElementById('linalab-cursor-ring');
-    if (!dot) {{
-      dot = doc.createElement('div');
-      dot.id = 'linalab-cursor-dot';
-      doc.body.appendChild(dot);
-    }}
-    if (!ring) {{
-      ring = doc.createElement('div');
-      ring.id = 'linalab-cursor-ring';
-      doc.body.appendChild(ring);
-    }}
-    if (!win.__linalabCursorBound) {{
-      win.__linalabCursorBound = true;
-      let rx = 0, ry = 0, tx = 0, ty = 0;
-      doc.addEventListener('mousemove', (e) => {{
-        tx = e.clientX;
-        ty = e.clientY;
-        dot.style.left = tx + 'px';
-        dot.style.top = ty + 'px';
-        const isHover = !!e.target.closest('button, a, summary, .card, [data-baseweb="select"], .kpi-card');
-        ring.classList.toggle('hovered', isHover);
-      }}, {{ passive: true }});
-      (function animateRing() {{
-        rx += (tx - rx) * 0.18;
-        ry += (ty - ry) * 0.18;
-        ring.style.left = rx + 'px';
-        ring.style.top = ry + 'px';
-        win.requestAnimationFrame(animateRing);
-      }})();
-    }}
-  }}
 
   const reveals = doc.querySelectorAll('.reveal');
   if ('IntersectionObserver' in win) {{
